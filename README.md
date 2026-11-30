@@ -1,3 +1,6 @@
+
+
+
 # AgentBehaviorBench · Agent 行为缺陷提交仓库
 
 这里收集**人工标注**的 Agent 行为缺陷数据。测试人用 ABB（AgentBehaviorBench）启动指定 Agent，自己设计输入、观察行为，对照轨迹（trajectory）找出 Agent 做错、少做或多做的那一步，标记后把整个运行目录提交到这里。
@@ -8,7 +11,8 @@
 
 从启动 Agent、发现问题、标记轨迹，到推送到本仓库，完整流程约 5 分钟：
 
-<!-- 在 GitHub 网页上编辑本文件，把 mp4 拖到这条注释下面一行；上传完成后生成的 https://github.com/user-attachments/assets/... 链接单独占一行，即可在页面里直接播放。 -->
+https://github.com/user-attachments/assets/61e1fb37-9293-4174-9cf7-de17bb36e56d
+
 
 | 时间 | 内容 |
 | --- | --- |
