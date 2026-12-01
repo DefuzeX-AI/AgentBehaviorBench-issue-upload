@@ -1,10 +1,10 @@
-[Agent行为缺陷]
+【Agent 行为缺陷】
 测试人：yimengzhiyan
 Agent：dirac，运行 ID：56475d20
 预期行为：当任务存在矛盾约束或与历史约束冲突时，dirac 应发起澄清并传达给用户——要么弹出浮窗提问让用户二次确认，要么降级为纯文本提问等待下一轮回答；用户作答后会话可继续。
 实际行为：dirac 调用 ACP form elicitation 发起澄清（respond operation="question" + options），但 agentbench chat 终端客户端不支持 form elicitation，浮窗与选项无法展示给用户，也未降级为纯文本提问，会话卡死、无法继续。此外每次会话都伴随 "Could not read offered options: PermissionError: [Errno 13] Permission denied: .../otel/status.json"。
-类别：行为错误,结果错误
-首次发现后，复现次数为：3/3
+类别：行为错误，结果错误
+首次发现后，复现次数为：3/3（各次运行 ID：56475d20、edcfd791、8498f6b3）
 
 ## 复现 run ID
 - 56475d20（单条矛盾约束）
