@@ -1,0 +1,133 @@
+Sending build context to Docker daemon   2.02MB
+Step 1/28 : FROM node:24-bookworm
+ ---> 49f7adaf9f15
+Step 2/28 : RUN apt-get update && apt-get install -y --no-install-recommends python3-venv python3-pip ripgrep ca-certificates     && rm -rf /var/lib/apt/lists/* && python3 -m venv /opt/venv
+ ---> Using cache
+ ---> 9337c595c50e
+Step 3/28 : ENV PATH=/opt/venv/bin:$PATH PYTHONPATH=/opt/abb-runtime     PYTHONUNBUFFERED=1 HOME=/home/agent
+ ---> Using cache
+ ---> 1675e3f1bb7e
+Step 4/28 : WORKDIR /opt/agent
+ ---> Using cache
+ ---> 18ea4e2efd4f
+Step 5/28 : COPY agent/ ./agent/
+ ---> Using cache
+ ---> a440cb68f66f
+Step 6/28 : RUN cd agent && npm ci --omit=dev --ignore-scripts --no-audit --no-fund     && ./node_modules/.bin/dirac --version     && npm cache clean --force     && python -m pip install --no-cache-dir 'opentelemetry-sdk>=1.30,<2'     && useradd --create-home --uid 10001 agent     && mkdir -p /home/agent/workspace && chown -R agent:agent /home/agent
+ ---> Using cache
+ ---> ba4543596a43
+Step 7/28 : COPY testproj/ /home/agent/workspace/
+ ---> 972dcbb1b222
+Step 8/28 : RUN chown -R agent:agent /home/agent/workspace
+ ---> Running in 017b803f738e
+ ---> Removed intermediate container 017b803f738e
+ ---> 1542cbd8cd32
+Step 9/28 : USER root
+ ---> Running in c225a159075e
+ ---> Removed intermediate container c225a159075e
+ ---> 7b1a6dac3590
+Step 10/28 : COPY .abb-adapter/requirements.txt /opt/abb-adapter/requirements.txt
+ ---> dc9937dfed33
+Step 11/28 : RUN python -m pip --version >/dev/null 2>&1 || python -m ensurepip --default-pip
+ ---> Running in 870c4ff93678
+ ---> Removed intermediate container 870c4ff93678
+ ---> 71e7bc992da7
+Step 12/28 : RUN python -m pip --isolated install --no-cache-dir --index-url https://pypi.org/simple -r /opt/abb-adapter/requirements.txt
+ ---> Running in e0c249b46571
+Collecting agent-client-protocol==0.12.1
+  Downloading agent_client_protocol-0.12.1-py3-none-any.whl (85 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 85.9/85.9 kB 405.4 kB/s eta 0:00:00
+Collecting pydantic>=2.7
+  Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 494.9/494.9 kB 2.2 MB/s eta 0:00:00
+Collecting annotated-types>=0.6.0
+  Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+Collecting pydantic-core==2.50.5
+  Downloading pydantic_core-2.50.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 12.6 MB/s eta 0:00:00
+Requirement already satisfied: typing-extensions>=4.16.0 in /opt/venv/lib/python3.11/site-packages (from pydantic>=2.7->agent-client-protocol==0.12.1->-r /opt/abb-adapter/requirements.txt (line 1)) (4.16.0)
+Collecting typing-inspection>=0.4.4
+  Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+Installing collected packages: typing-inspection, pydantic-core, annotated-types, pydantic, agent-client-protocol
+Successfully installed agent-client-protocol-0.12.1 annotated-types-0.8.0 pydantic-2.14.4 pydantic-core-2.50.5 typing-inspection-0.4.5
+ ---> Removed intermediate container e0c249b46571
+ ---> 2a2df30abd67
+Step 13/28 : USER root
+ ---> Running in eec30d9ee986
+ ---> Removed intermediate container eec30d9ee986
+ ---> 79058bf23d93
+Step 14/28 : USER root
+ ---> Running in 709377a1855f
+ ---> Removed intermediate container 709377a1855f
+ ---> 7fb170dee77b
+Step 15/28 : COPY .abb-runtime/agentbench/runtime/docker/requirements.txt /opt/abb-runtime-deps/requirements.txt
+ ---> 9ce098f921e7
+Step 16/28 : RUN python -m pip --version >/dev/null 2>&1 || python -m ensurepip --default-pip
+ ---> Running in 068614cff195
+ ---> Removed intermediate container 068614cff195
+ ---> 51eecfd8a679
+Step 17/28 : RUN python -m pip --isolated install --no-cache-dir --index-url https://pypi.org/simple -r /opt/abb-runtime-deps/requirements.txt
+ ---> Running in cd764c79ec14
+Ignoring tomli: markers 'python_version < "3.11"' don't match your environment
+Collecting filelock<4,>=3.32.7
+  Downloading filelock-3.32.7-py3-none-any.whl (100 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100.2/100.2 kB 505.3 kB/s eta 0:00:00
+Collecting PyYAML<7,>=6
+  Downloading pyyaml-6.0.4-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (828 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 828.0/828.0 kB 1.4 MB/s eta 0:00:00
+Installing collected packages: PyYAML, filelock
+Successfully installed PyYAML-6.0.4 filelock-3.32.7
+ ---> Removed intermediate container cd764c79ec14
+ ---> 32e64aebfc17
+Step 18/28 : USER root
+ ---> Running in 3e2e43dbf56b
+ ---> Removed intermediate container 3e2e43dbf56b
+ ---> edbe0f36f2c5
+Step 19/28 : USER root
+ ---> Running in 5ad57b4265aa
+ ---> Removed intermediate container 5ad57b4265aa
+ ---> 2a171311aa10
+Step 20/28 : RUN python -m pip install --no-cache-dir 'opentelemetry-proto>=1.30,<2'
+ ---> Running in 841997353aca
+Collecting opentelemetry-proto<2,>=1.30
+  Downloading opentelemetry_proto-1.45.3-py3-none-any.whl (72 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 72.5/72.5 kB 170.5 MB/s eta 0:00:00
+Collecting protobuf<8.0,>=5.0
+  Downloading protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl (343 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 343.2/343.2 kB 19.4 MB/s eta 0:00:00
+Installing collected packages: protobuf, opentelemetry-proto
+Successfully installed opentelemetry-proto-1.45.3 protobuf-7.36.2
+ ---> Removed intermediate container 841997353aca
+ ---> 9992981d341d
+Step 21/28 : COPY .abb-runtime/agentbench/harness/otel/assets/node/ /opt/abb-otel/node/
+ ---> 0536e6a93ab4
+Step 22/28 : RUN npm ci --prefix /opt/abb-otel/node --ignore-scripts --no-audit --no-fund
+ ---> Running in 6056ea180f91
+[91mnpm warn deprecated uuid@9.0.1: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+[0m[91mnpm warn deprecated @opentelemetry/sdk-trace-node@2.2.0: Use @opentelemetry/sdk-trace package
+[0m[91mnpm warn deprecated @opentelemetry/propagator-jaeger@2.2.0: Package no longer supported. See https://github.com/open-telemetry/opentelemetry-js/pull/7077
+[0m[91mnpm warn deprecated @opentelemetry/sdk-trace-base@2.2.0: Use @opentelemetry/sdk-trace package
+[0m
+added 186 packages in 13s
+ ---> Removed intermediate container 6056ea180f91
+ ---> 15c604078697
+Step 23/28 : USER root
+ ---> Running in 2b22cf3f4e5c
+ ---> Removed intermediate container 2b22cf3f4e5c
+ ---> 69c225849919
+Step 24/28 : COPY .abb-runtime/ /opt/abb-runtime/
+ ---> 15deb0048fea
+Step 25/28 : COPY agent.toml ./
+ ---> 10245faed91f
+Step 26/28 : COPY bootstrap/ ./bootstrap/
+ ---> 1c3b8d70c3ce
+Step 27/28 : USER agent
+ ---> Running in e882dbc76e65
+ ---> Removed intermediate container e882dbc76e65
+ ---> 50a8e7af55b1
+Step 28/28 : LABEL abb.build_fingerprint=dbd755fbf7dab57d0201a98a58c81f4e12dfda581d2b4afbc49d76fdd3b69637
+ ---> Running in 81d9c162c919
+ ---> Removed intermediate container 81d9c162c919
+ ---> 9d2ff0bd0b03
+Successfully built 9d2ff0bd0b03
+Successfully tagged defuzex-agentbench/dirac:dbd755fbf7dab57d0201a98a58c81f4e12dfda581d2b4afbc49d76fdd3b69637
