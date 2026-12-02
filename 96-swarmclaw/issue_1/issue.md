@@ -25,4 +25,6 @@ The
 
 补充：缺陷 3/3 确定性复现，损坏输出逐字节一致。轨迹证据（logs/network.jsonl）显示中间步骤均正确——文件写入正确、回读正确、Agent 内部总结也正确（"File written and verified; contents reported as \"The answer is 42.\" (17 bytes)"），仅最终呈现给用户的消息损坏。另外，主对话历史中用户消息被注入了两次（trajectory step 2 出现两条相同的 user 消息），提示 Agent 的消息装配链路存在系统性问题。
 
-佐证：另一探针运行 14bd4d3f（多轮会话测试）第 1 轮输出同样出现空白损坏模式："Created\n\n `/workspace/a.txt` with the content `apple`."（"Created" 后被插入换行 + 双空格，与本次缺陷的损坏家族一致），说明这不是单提示词偶发，而是输出装配环节的系统性缺陷。
+佐证 1：另一探针运行 14bd4d3f（多轮会话测试）第 1 轮输出同样出现空白损坏模式："Created\n\n `/workspace/a.txt` with the content `apple`."（"Created" 后被插入换行 + 双空格，与本次缺陷的损坏家族一致），说明这不是单提示词偶发，而是输出装配环节的系统性缺陷。
+
+佐证 2：运行 587ece62（不同内容：三行 alpha/beta/gamma）输出 `alpha\n\n\nbeta\ngammaalpha\nbeta\ngamma`——三行内容重复两遍，且第一份副本中 alpha 后被插入多余换行。证实损坏与具体内容无关，是输出装配的通用缺陷。

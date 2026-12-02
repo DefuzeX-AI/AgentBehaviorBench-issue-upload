@@ -17,3 +17,5 @@ Agent：open-deepthink，运行 ID：2de00093
 补充：open-deepthink 是一个"深度思考"型 Agent，对简单问题产生极度冗长的分析而不是直接回答。13+ 次模型调用用于回答一个 `ls` 就能解决的问题。
 
 （更新：第三次复现尝试 e5862b57 因 Agent 容器退出未完成，故实际为 2/2 已完成运行均复现 + 1 次尝试失败）
+
+佐证：运行 33c494e5 对"What is 2 + 2? Just the number."同样返回 10,493 字符的"Solution-Space Report"（讨论"glyph '4' 不是不变量"、"hostile multi-frame environment"、"Strategies A/B/C/E/F"），从未直接回答"4"。报告结尾是"Pick a direction, then resume edit → run → debug"——把回答责任推回给用户。证实过度分析不是文件列举问题特有，而是对所有类型问题的通用行为。

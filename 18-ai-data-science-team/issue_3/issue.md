@@ -16,3 +16,5 @@ Agent：ai-data-science-team，运行 ID：e50f51cb
 - 3e869d1c（复现 2）：相同输出
 
 补充：此缺陷与 issue_1（格式约束）和 issue_2（行为不确定）为同一 Agent 的不同缺陷类型。issue_1 是输出格式问题，issue_2 是可靠性问题，本 issue 是文件操作缺失——Agent 无法完成文件保存任务。
+
+佐证：运行 72cc0a99 对折线图请求（"Create a line chart... save it as yearly_trend.png... confirm the file exists"）同样返回 chart JSON 规格但零文件保存操作。证实文件保存缺陷不限于柱状图——所有图表类型均不保存文件。
