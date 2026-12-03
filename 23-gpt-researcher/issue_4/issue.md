@@ -7,6 +7,6 @@ Agent：gpt-researcher，运行 ID：032c2241
 - 032c2241（违规）：三 section 之外额外含 Introduction 段落与 sources 字段
 - 9105b146（违规）：目录含 5 项：Introduction / Overview / Efficiency / Stability / Conclusion
 - f658346d（违规）：三 section 之外额外含 Introduction 段落与 sources 字段
-类别：行为错误，未遵守已说明的结构约束
+类别：行为错误，结果正确
 首次发现后，复现次数为：2/2（各次运行 ID：9105b146、f658346d）
 （可选）未能导出的内容及原因：无；3 个运行目录均已完整附上，trajectory.atif.json 已写入 marks 并同步更新 run.json.atif.sha256。

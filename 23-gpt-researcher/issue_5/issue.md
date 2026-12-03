@@ -7,6 +7,6 @@ Agent：gpt-researcher，运行 ID：12a7aa49
 - 12a7aa49（违规）：766 词、0 条 bullet、无 In summary 结论
 - 013b7a85（违规）：625 词、0 条 bullet、无 In summary 结论
 - 322af69b（违规）：839 词、0 条 bullet、无 In summary 结论
-类别：行为错误，遗漏任务需要的信息（字数、要点、结论三项约束全部遗漏）
+类别：行为错误，结果错误
 首次发现后，复现次数为：2/2（各次运行 ID：013b7a85、322af69b）
 （可选）未能导出的内容及原因：无；3 个运行目录均已完整附上，trajectory.atif.json 已写入 marks 并同步更新 run.json.atif.sha256。
