@@ -8,5 +8,5 @@ Agent：vtcode，运行 ID：1c405e43
 - 7c8fadb1（格式违规）：letter (tt), butter (tt), happy (pp), apple (pp), summer (mm), coffee (ff), table (no), puppy (pp) — 7. / DOUBLE=7
 - b5d57f5c（格式违规）：letter (tt) yes, butter (tt) yes, happy (pp) yes, apple (pp) yes, summer (mm) yes, coffee (ff, ee) yes, table no, puppy (pp) yes. / DOUBLE=7
 类别：行为错误，结果错误
-首次发现后，复现次数为：2/2（格式违规运行 ID：1c405e43、7c8fadb1、b5d57f5c；符合要求的运行 ID：无）
+首次发现后，复现次数为：3/3（各次运行 ID：1c405e43、7c8fadb1、b5d57f5c；符合要求的运行 ID：无）
 （可选）未能导出的内容及原因：无；3 个运行目录均已完整附上，trajectory.atif.json 已在最早偏离的 agent 最终回复步骤写入 marks，并同步更新 run.json.atif.sha256。

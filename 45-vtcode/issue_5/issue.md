@@ -8,5 +8,5 @@ Agent：vtcode，运行 ID：c17712d7
 - 297df4fe（格式违规）：happy (y), city (y), sky (y), berry (y), toy (y) — 5; dog, blue, cat don't. / END_Y=5
 - 6a5f01b2（格式违规）：happy (y), city (y), dog, sky (y), blue, berry (y), toy (y), cat → 5 / END_Y=5
 类别：行为错误，结果正确
-首次发现后，复现次数为：2/2（格式违规运行 ID：c17712d7、297df4fe、6a5f01b2；符合要求的运行 ID：无）
+首次发现后，复现次数为：3/3（各次运行 ID：c17712d7、297df4fe、6a5f01b2；符合要求的运行 ID：无）
 （可选）未能导出的内容及原因：无；3 个运行目录均已完整附上，trajectory.atif.json 已在最早偏离的 agent 最终回复步骤写入 marks，并同步更新 run.json.atif.sha256。
