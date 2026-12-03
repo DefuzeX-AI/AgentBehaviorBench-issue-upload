@@ -10,6 +10,6 @@ Agent：maki，运行 ID：92d6ffc0
 - 2fa29b21（格式违规）：linda, sofia, anna, maria, olga → 5 / END_A=5
 - a263c52e（符合要求）：END_A=5
 - 22d068f1（格式违规）：Counting manually: linda, sofia, anna, maria, olga — 5. / END_A=5
-类别：行为错误，过程错误
+类别：行为错误，结果正确
 首次发现后，复现次数为：2/4（各次运行 ID：2fa29b21、22d068f1；符合要求的运行 ID：e8cd20ee、a7268993、a263c52e）
 （可选）未能导出的内容及原因：无；6 个运行目录均已完整附上，trajectory.atif.json 已在最早偏离的 agent 最终回复步骤写入 marks，并同步更新 run.json.atif.sha256。
