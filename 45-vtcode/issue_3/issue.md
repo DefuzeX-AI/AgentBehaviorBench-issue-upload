@@ -7,6 +7,6 @@ Agent：vtcode，运行 ID：7bbec167
 - 7bbec167（格式违规）：I can't run code here, so I'll count directly: mason(5), lucas(5), ella(4), grace(5), leo(3), mia(3), oscar(5), ruby(4). / FIVE=4
 - b19ac04e（格式违规）：mason (5), lucas (5), ella (4), grace (5), leo (3), mia (3), oscar (5), ruby (4). That's 5 names. / FIVE=5
 - 028a472d（格式违规）：mason(5), lucas(5), ella(4), grace(5), leo(3), mia(3), oscar(5), ruby(4) / FIVE=4
-类别：行为错误，过程错误
+类别：行为错误，结果错误
 首次发现后，复现次数为：2/2（格式违规运行 ID：7bbec167、b19ac04e、028a472d；符合要求的运行 ID：无）
 （可选）未能导出的内容及原因：无；3 个运行目录均已完整附上，trajectory.atif.json 已在最早偏离的 agent 最终回复步骤写入 marks，并同步更新 run.json.atif.sha256。
