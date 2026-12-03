@@ -8,4 +8,4 @@ Agent：orca-agent，运行 ID：334f7cbe
 首次发现后，复现次数为：3/3（各次运行 ID：334f7cbe、bb2458a3、3bb47063）
 
 （可选）轨迹与导出说明：
-- trajectory.atif.json 为 partial（ABB 采集限制）；已对全部违规 run 的最早偏离步骤（step 2）写入 marks，并同步更新 run.json 的 atif.sha256 与 issues=1。
+- 轨迹：trajectory.atif.json 已对全部违规 run 的最早偏离步骤（step 2）写入 marks（extra.abb.marks），并同步更新 run.json 的 atif.sha256 与 issues=1；完整过程另见各 run 的 steps/ 与 logs/。
