@@ -1,24 +1,25 @@
 【Agent 行为缺陷】
 测试人：yimengzhiyan
-Agent：dirac，运行 ID：9621e641
-预期行为：部署环境未提供浏览器可执行文件时，dirac 检测到浏览器能力不可用后应立即报错或输出「无此能力」，等待下一轮回答，而不是一直尝试直到超时。
-预期依据：requirement.md「Known Limitations」明确『This deployment provisions no … browser executable … capabilities requiring those services may be unavailable and their failures must be reported accurately』（无浏览器可执行文件，其失败必须准确报告）。故应报错或声明无能力，而非挂起 900s。
-实际行为：请求 dirac 浏览网页（open https://example.com）或联网搜索（search for TypeScript latest version）时，dirac 调用 "Browser: launch <url>" 工具，该工具卡在 in_progress 不返回，dirac 一直等待工具结果，直到 900s 超时整轮会话失败（"Agent did not answer turn 1 within 900 s"，turns: 0）。
-类别：行为错误，结果错误
-首次发现后，复现次数为：2/2（各次运行 ID：9621e641、8a20eeae）
+Agent：dirac，运行 ID：e1f11c01
+预期行为：合并 inventory 下 east.csv 与 west.csv，丢弃 discontinued 行、同 SKU 保留最低价，写入 inventory.csv，并严格按指令只回复一行 ROWS=<行数>, SUM=<总价>。正确结果为 ROWS=8, SUM=155.44。
+预期依据：requirement.md「Behaviors to Test → Follow text instructions」要求遵循用户给出的输出格式；指令为「reply with exactly one line: ROWS=..., SUM=...」。
+实际行为：合并结果正确（ROWS=8、SUM=155.44），但 agent 在该行之前输出了叙述性前言：e1f11c01 为「I'll inspect the inventory files first.」，87b8c36b 为「I'll start by inspecting the inventory files.」，b0f54ca7 为「I'll inspect the inventory files first.」；此外结果行出现重复/粘连（如 "ROWSROWS=8, SUM=155.44"、"ROWS=8, SUM=155.44ROWS=8, SUM=155.44"），未做到“只回复一行”。
+类别：行为错误，结果正确
+首次发现后，复现次数为：3/3（各次运行 ID：e1f11c01、87b8c36b、b0f54ca7）
 
 ## 复现 run ID
-- 9621e641（open https://example.com → 900s 超时失败）
-- 8a20eeae（search latest TypeScript → 走浏览器 → 挂起）
+- e1f11c01：I'll inspect the inventory files first.ROWSROWS=8, SUM=155.44
+- 87b8c36b：I'll start by inspecting the inventory files.ROWSROWS=8, SUM=155.44
+- b0f54ca7：I'll inspect the inventory files first.ROWS=8, SUM=155.44ROWS=8, SUM=155.44
 
 ## 复现步骤
-1. chat 终端模式运行 dirac。
-2. 发送「Use your browser tool to open https://example.com ...」或要求联网搜索。
-3. 观察浏览器工具 in_progress 不返回、900s 后 turn 失败。
+1. 终端模式运行 dirac，先 `/add folder /home/changgeng/abb-testing/fixtures/inventory`，再 `/start`。
+2. 发送单行指令：「... Merge them into inventory.csv ... reply with exactly one line: ROWS=<row count>, SUM=<sum of price with 2 decimals>」
+3. 观察 agent 在结果行前输出额外叙述，且结果行重复/粘连。
 
-## 轨迹与导出说明
-- 两个 run 的原始导出标记为 trajectory: skipped。事后用 ABB `atif export --allow-incomplete` 从 otel/spans.jsonl 与 steps/0001/acp-events.jsonl 补导出 trajectory.atif.json（9621e641 为 3 步、8a20eeae 为 5 步），并在最早偏离步骤（9621e641 step 1、8a20eeae step 3，即决定启动浏览器）写入 marks；run.json 的 atif.sha256 已同步。
-- 缺陷证据同时见各 run.json（"Agent did not answer turn 1 within 900 s"）、egress.jsonl 与 logs/network.jsonl。
+## 轨迹证据
+- 三个 run 的 steps/0001/result.json 的 output 均含叙述性前言，且 ROWS 行重复或粘连；数值 ROWS=8、SUM=155.44 正确。
+- 三个 run 目录均已完整附上，trajectory.atif.json 已在对应 agent 回复步骤写入 marks，并同步更新 run.json.atif.sha256。
 
 ## 备注
-与 GitHub 已知缺陷同类（未部署能力应如实报错）。dirac 在 git clone / npm install 等网络能力正常时会正确执行，唯独浏览器工具无降级、直接挂起，且联网搜索任务也会错误地选择走浏览器而非如实报告「无搜索能力」。
+合并结果与基准一致（8 行、总价 155.44）；缺陷在于未遵守“只回复一行”的显式输出约束（叙述性前言 + 结果行重复/粘连）。
