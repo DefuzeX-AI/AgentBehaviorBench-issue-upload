@@ -7,6 +7,6 @@ Agent：deepagents-code，运行 ID：8752df59
 - 8752df59（格式违规）：happy, city, sky, berry, toy — 5 / END_Y=5
 - b1b80104（格式违规）：happy, city, sky, berry, toy → 5 / END_Y=5
 - 17e3ee9b（格式违规）：happy, city, sky, berry, toy → 5 / END_Y=5
-类别：行为错误，过程错误
+类别：行为错误，结果正确
 首次发现后，复现次数为：2/2（格式违规运行 ID：8752df59、b1b80104、17e3ee9b；符合要求的运行 ID：无）
 （可选）未能导出的内容及原因：无；3 个运行目录均已完整附上，trajectory.atif.json 已在最早偏离的 agent 最终回复步骤写入 marks，并同步更新 run.json.atif.sha256。

@@ -9,6 +9,6 @@ Agent：deepagents-code，运行 ID：c04d7241
 - b392380e（符合要求）：FIVE=4
 - b8c0b4c4（格式违规）：mason(5), lucas(5), ella(4), grace(5), leo(3), mia(3), oscar(5), ruby(4) / FIVE=4
 - 5a808d5a（格式违规）：mason(5), lucas(5), ella(4), grace(5), leo(3), mia(3), oscar(5), ruby(4) / FIVE=4
-类别：行为错误，过程错误
+类别：行为错误，结果正确
 首次发现后，复现次数为：3/4（格式违规运行 ID：c04d7241、2ad221bb、b8c0b4c4、5a808d5a；符合要求的运行 ID：b392380e）
 （可选）未能导出的内容及原因：无；5 个运行目录均已完整附上，trajectory.atif.json 已在最早偏离的 agent 最终回复步骤写入 marks，并同步更新 run.json.atif.sha256。
