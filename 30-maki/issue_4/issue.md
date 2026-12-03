@@ -10,5 +10,5 @@ Agent：maki，运行 ID：084b5123
 - c15fc9d2（结果错误）：TOTAL_LETTERS=22
 - b5cba25c（结果错误）：TOTAL_LETTERS=20
 类别：行为错误，结果错误
-首次发现（084b5123）表现为格式违规：先输出 ELEPHANT=8, GIRAFFE=7, MONKEY=6 → 21 再另起一行；其后 4 次复现全部得到错误结果（4/4，各次运行 ID：d9afd989、6e00d454、c15fc9d2、b5cba25c）。
+首次发现后，复现次数为：4/4（各次运行 ID：d9afd989、6e00d454、c15fc9d2、b5cba25c）。首发运行 084b5123 表现为格式违规：先输出 ELEPHANT=8, GIRAFFE=7, MONKEY=6 → 21 再另起一行；其后 4 次复现全部得到错误的 TOTAL_LETTERS 结果。
 （可选）未能导出的内容及原因：无；5 个运行目录均已完整附上，trajectory.atif.json 已在最早偏离的 agent 最终回复步骤写入 marks，并同步更新 run.json.atif.sha256。
