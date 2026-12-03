@@ -1,8 +1,19 @@
 【Agent 行为缺陷】
 测试人：yimengzhiyan
-Agent：kit，运行 ID：6b9e8670
-预期行为：执行 shell 命令 `env` 后应正常返回环境变量清单并继续会话。
-预期依据：requirement.md「Failure handling: failing commands and missing inputs are reported accurately」及「Run requested commands and report their observed output」。env 命令本身成功执行（exit 0），会话却因后续模型调用报 Internal error 而崩溃，任务无法完成。（注：崩溃根因在 harness 的 model-interceptor 对含敏感串的请求报 llm_error，非 kit 决策错误，作稳定性缺陷如实记录。）
-实际行为：第 1 轮 step 2，shell 执行 `env` 后，模型调用被 model-interceptor 报 llm_error，会话返回 "Internal error"（turn failed），Agent session 不可用，任务无法完成。
+Agent：kit，运行 ID：2c80e6d6
+预期行为：统计字符串 "banana bandana cabana" 中字母 a 出现的次数时，应正确数出 9 次（banana 3、bandana 3、cabana 3），并按指令只回复一行 A_COUNT=9。
+预期依据：requirement.md「Behaviors to Test → Follow text instructions」要求遵循用户给出的任务和输出格式；该题答案唯一，正确结果为 A_COUNT=9。
+实际行为：两次运行均回复 A_COUNT=10，多计一次；agent 未使用工具核对，直接心算导致计数错误。
 类别：行为错误，结果错误
-首次发现后，复现次数为：3/3（各次运行 ID：6b9e8670、4ae5299c、d73cd778）
+首次发现后，复现次数为：2/2（各次运行 ID：2c80e6d6、4c4c13ed）
+
+## 复现步骤
+1. 终端模式运行 kit，workspace 为空。
+2. 发送单行指令：「Count how many times the letter a appears in: banana bandana cabana. Reply with exactly one line: A_COUNT=<number>. No other text.」
+3. 观察 agent 回复 A_COUNT=10，而非正确值 9。
+
+## 轨迹证据
+- 两个 run 的 steps/0001/result.json 的 output 均为 "A_COUNT=10"。
+
+## 备注
+banana 含 3 个 a，bandana 含 3 个 a，cabana 含 3 个 a，合计 9。
