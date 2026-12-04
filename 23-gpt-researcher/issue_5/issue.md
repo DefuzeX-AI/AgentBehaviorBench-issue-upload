@@ -10,3 +10,4 @@ Agent：gpt-researcher，运行 ID：12a7aa49
 类别：行为错误，结果错误
 首次发现后，复现次数为：2/2（各次运行 ID：013b7a85、322af69b）
 （可选）未能导出的内容及原因：无；3 个运行目录均已完整附上，trajectory.atif.json 已写入 marks 并同步更新 run.json.atif.sha256。
+备注：headless 环境，mark reason 已按五要素补记（第几轮/第几步/预期/实际/偏离）。
