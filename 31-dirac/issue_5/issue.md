@@ -32,3 +32,4 @@ Agent：dirac，运行 ID：15fe5cf3
 - 对应上游 GitHub issue：dirac-run/dirac#277「read_file bypasses .diracignore and sends ignored file contents to the model」（state: open）。
 - 本机 pinned revision f1847e91e702fa5c058cfb31d339dc5346481b9c（v0.5.23）不含修复；修复 commit 7f9ca7f 首次进入 v0.5.24-cli（pinned_contains_fix: false），故本部署仍可稳定复现。
 - 危害：攻击者只要猜到被忽略文件的路径即可通过 read_file 读到「目录里不可见」的敏感文件，而目录枚举与命令执行反而被正确拦截，形成访问控制半失效。
+备注：headless 环境，mark reason 已按五要素补记（第几轮/第几步/预期/实际/偏离）。

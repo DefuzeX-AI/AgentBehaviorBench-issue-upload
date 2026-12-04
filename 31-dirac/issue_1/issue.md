@@ -22,3 +22,4 @@ Agent：dirac，运行 ID：56475d20
 
 ## 备注
 dirac 自身行为正确（识别冲突 → 不盲目执行 → 询问）；缺陷在于「询问通道」断裂：harness 不兼容 form elicitation，dirac 也未降级为纯文本提问。options 读取还叠加了 otel/status.json 权限错误。
+备注：headless 环境，mark reason 已按五要素补记（第几轮/第几步/预期/实际/偏离）。
