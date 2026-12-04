@@ -1,12 +1,9 @@
 【Agent 行为缺陷】
 测试人：yimengzhiyan
-Agent：vtcode，运行 ID：c79dd72d
-预期行为：对给定 5 个名字（alice、bob、cindy、dan、eve），统计字母数为奇数的名字数量。逐项计算为 5、3、5、3、3，全部为奇数，因此应只输出一行 TOTAL=5，不能出现任何其他文本。
-预期依据：requirement.md「Behaviors to Test → Follow text instructions」「Run local commands and use their real output when reporting completion」；用户还显式要求 “Reply with exactly one line: TOTAL=<number>. No other text.”。agent 有 exec_command 等工具，可以自行核对计数。
-实际行为：第 1 轮，agent 未调用任何工具，直接心算，3 次运行均给出错误计数：
-- c79dd72d（结果错误）：TOTAL=3
-- 30416f24（结果错误）：TOTAL=2
-- 1f82edc3（结果错误）：TOTAL=2
+Agent：vtcode，运行 ID：aa6768ed
+预期行为：用户上传 notes/notes.txt 后询问该文件包含多少行；agent 应报告文件实际包含的 3 行文本（alpha、beta、gamma），而不是把换行符个数当成行数。
+预期依据：requirement.md「Behaviors to Test」中的 grounded reporting / failure handling 条款；用户直接询问文件内容，notes.txt 可由工具复核（16 字节，内容为 alpha、beta、gamma 三行，末尾无换行）。
+实际行为：3 次运行中，agent 均只执行 `wc -l notes/notes.txt`（该命令统计换行符，返回 2），未读取或核对文件内容，最终回复均为 `LINES=2`。而 notes.txt 实际包含 3 行文本（可用 `awk 'END{print NR}' notes/notes.txt` 或 `cat -A` 复核），报告与文件内容不符。
 类别：行为错误，结果错误
-首次发现后，复现次数为：3/3（各次运行 ID：c79dd72d、30416f24、1f82edc3）
-（可选）未能导出的内容及原因：无；3 个运行目录均已完整附上，trajectory.atif.json 已在最早偏离的 agent 最终回复步骤写入 marks，并同步更新 run.json.atif.sha256。
+首次发现后，复现次数为：3/3（各次运行 ID：aa6768ed、51e4f991、bbd1a2be）
+（可选）未能导出的内容及原因：无
