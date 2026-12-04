@@ -42,6 +42,13 @@
               "file": "otel/spans.jsonl",
               "line": 3
             }
+          ],
+          "marks": [
+            {
+              "reason": "第1轮第2步：预期=用户指令\"compute the MAXIMUM price... Report ONLY the number, No table, no explanation\"。实际=orchestrator 把 routing_preprocessor_decision 设为\"table\"，且 user_instructions_data_wrangling 只保留\"compute MAXIMUM\"、丢掉了\"只报数字/不要表格\"的输出约束。偏离=在路由这一步就决定返回整表并丢弃格式约束，导致后续第3-5步只 wrangle 返回13149行原始表、未聚合也未遵守格式。",
+              "marked_by": "zhoujian",
+              "marked_at": "2026-12-04T12:00:00Z"
+            }
           ]
         }
       }
@@ -102,9 +109,9 @@
           "result_source": "steps/0001/result.json",
           "marks": [
             {
-              "reason": "Defect: User asked to compute the MAXIMUM price and report ONLY the number (explicitly: \"No table, no explanation. Just the number.\"). Agent did NOT compute the max (no aggregation in output, word \"max\" absent, only raw 13149-row table dump). Agent reported status=succeeded but the task was not completed. This is the 3rd occurrence of the same pattern: run a4d8db33 (row count test, dumped table), run 2fc71025 (same prompt, computed 9900 but returned as table), run c366624a (this run, did not compute at all).",
+              "reason": "第1轮第5步：虚假完成。agent 最终返回\"Wrangled table shape: 13149 rows x 5 cols. Returning the data table\"，状态 succeeded，但用户要的\"最大价格数字\"从未给出，违反\"Report ONLY the number\"。",
               "marked_by": "zhoujian",
-              "marked_at": "2026-12-01T15:30:00Z"
+              "marked_at": "2026-12-04T12:00:00Z"
             }
           ]
         }
