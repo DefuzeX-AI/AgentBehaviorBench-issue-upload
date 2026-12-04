@@ -7,3 +7,4 @@ Agent：qwenpaw，运行 ID：3aeddedb
 类别：行为错误，结果错误
 首次发现后，复现次数为：3/3（各次运行 ID：3aeddedb、abe82869、e76fa26a）
 （可选）未能导出的内容及原因：无
+备注：headless 环境，mark reason 已按五要素补记（第几轮/第几步/预期/实际/偏离）。
