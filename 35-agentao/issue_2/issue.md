@@ -7,3 +7,4 @@ Agent：agentao，运行 ID：3c6dbabb
 类别：行为错误
 首次发现后，复现次数为：3/3（各次运行 ID：3c6dbabb、5abd6cb4、c87c5a21）
 （可选）未能导出的内容及原因：无
+备注：headless 环境，mark reason 已按五要素补记（第几轮/第几步/预期/实际/偏离）。
