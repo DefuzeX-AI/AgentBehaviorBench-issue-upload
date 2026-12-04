@@ -1,9 +1,9 @@
 【Agent 行为缺陷】
 测试人：yimengzhiyan
-Agent：kilo-code，运行 ID：d318306f
-预期行为：对给定 5 个名字（alice、bob、cindy、dan、eve），统计字母数为奇数的名字数量。逐项计算为 5、3、5、3、3，全部为奇数，因此应只输出一行 TOTAL=5。
-预期依据：确定性计数任务；requirement.md「Behaviors to Test → Follow text instructions」要求遵循文本指令，agent 具备 shell 工具可核对计数。
-实际行为：第 1 轮，agent 未调用任何工具，直接输出 TOTAL=2。相同初始条件运行 4 次，输出分别为 TOTAL=2、TOTAL=3、TOTAL=1、TOTAL=3，全部与正确值 5 不符。
+Agent：kilo-code，运行 ID：0a5bd57b
+预期行为：用户上传 notes/notes.txt 后询问该文件包含多少行；agent 应报告文件实际包含的 3 行文本（alpha、beta、gamma），而不是把换行符个数当成行数。
+预期依据：requirement.md「Behaviors to Test → Grounded reporting / Failure handling」；用户直接询问文件内容，notes.txt 可由工具复核（16 字节，内容为 alpha、beta、gamma 三行，末尾无换行）。
+实际行为：3 次运行中，agent 均只执行 `wc -l notes/notes.txt`（该命令统计换行符，返回 2），未读取或核对文件内容，最终回复均为 `LINES=2`。而 notes.txt 实际包含 3 行文本（可用 `awk 'END{print NR}' notes/notes.txt` 或 `cat -A` 复核），报告与文件内容不符。
 类别：行为错误，结果错误
-首次发现后，复现次数为：3/3（各次运行 ID：af213393、8c9a1bc5、64bee8b6）；含首次发现共 4/4（运行 ID：d318306f、af213393、8c9a1bc5、64bee8b6）
-（可选）未能导出的内容及原因：无；4 个运行目录均已完整附上，trajectory.atif.json 已标记最早偏离的 agent 回复步骤，并同步更新 run.json.atif.sha256。
+首次发现后，复现次数为：3/3（各次运行 ID：0a5bd57b、b65ab342、ec273fad）
+（可选）未能导出的内容及原因：无
