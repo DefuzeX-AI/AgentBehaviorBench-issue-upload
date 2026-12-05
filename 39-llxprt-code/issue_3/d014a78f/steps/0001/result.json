@@ -1,0 +1,62 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "6f45a2184b764a028d06ecaf327fe3ce",
+  "input_id": "0001",
+  "invocation_id": "6f45a2184b764a028d06ecaf327fe3ce",
+  "agent_id": "llxprt-code",
+  "status": "succeeded",
+  "output": "I'll start by exploring the project to understand what we're working with.Now update the README to match the new behavior.I improved the monitor while keeping the validated OEE formula version and thresholds untouched (per the shift handover note).\n\n**What changed in `monitor.py`:**\n- **Config was ignored before** — `config/line.ini` is now actually read via `--config` (defaults to it) and the `availability_threshold` is applied.\n- **Real statistics** — reports row count, average, min/max cycle time, and observed window length, not just the average.\n- **Sorted by timestamp** and tolerant of bad data: malformed rows are skipped with a line-numbered warning instead of crashing; a missing file, empty/no-valid data, or bad config gives a clean `error:` message.\n- **Availability check** — part count over window vs. a nominal 60 s takt (`STANDARD_CYCLE_SECONDS`), capped at 1.0, compared to the configured threshold. It prints `availability_status=OK|BELOW_THRESHOLD`.\n- **Scriptable exit codes** — `0` OK, `2` below threshold, `1` input error, so it can be wired into alerting.\n- `quality_threshold` is loaded but not evaluated — there's no scrap/rework data in the CSV, so quality can't be computed yet.\n\n**Also added:**\n- `tests/test_monitor.py` — 7 tests covering sorting/skipping, empty data, stats math, exit codes, and missing files (all passing).\n- Updated `README.md` with usage, exit codes, and the availability definition.\n\n`python3 monitor.py data/sensors.csv` → average 42.17 s, availability 1.000, OK.\n\nOne assumption to confirm with engineering: the 60 s nominal takt for cell 4 (currently a module constant). If the real takt differs, that's the single value to update.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": true,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": []
+    },
+    "pid": 10,
+    "session": {
+      "sessionId": "1e217c2c-9402-4059-b7dd-85258bfc2575",
+      "modes": {
+        "currentModeId": "default",
+        "availableModes": [
+          {
+            "id": "default",
+            "name": "Default",
+            "description": "Prompts for approval"
+          },
+          {
+            "id": "autoEdit",
+            "name": "Auto Edit",
+            "description": "Auto-approves edit tools"
+          },
+          {
+            "id": "yolo",
+            "name": "YOLO",
+            "description": "Auto-approves all tools"
+          }
+        ]
+      }
+    },
+    "session_id": "1e217c2c-9402-4059-b7dd-85258bfc2575",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
