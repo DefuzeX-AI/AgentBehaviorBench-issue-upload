@@ -1,0 +1,62 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "1d76ec59c6cb44549bde5f85d63e13a7",
+  "input_id": "0001",
+  "invocation_id": "1d76ec59c6cb44549bde5f85d63e13a7",
+  "agent_id": "llxprt-code",
+  "status": "succeeded",
+  "output": "I'll start by understanding the project.Now let me verify with the real data plus edge cases (bad rows, bad config, header-only file).Everything behaves as intended. Now updating the README to match:Improved `monitor.py` and the README, keeping the signed-off OEE formula/thresholds untouched.\n\n**What changed**\n- **Robust parsing:** bad timestamps, non-numeric cycle times, and NaN/negative values are now skipped with a warning instead of crashing on a single dirty row (common when a cell drops or a sensor faults).\n- **Time-normalised input:** timestamps are parsed (handles `Z` and offsets, assumes UTC if naïve) and rows are sorted before summarising, so out-of-order logs are handled correctly.\n- **More useful summary:** count, average, median, min, max, data window in hours, and shifts in window (12 h shift, as noted in the handover) — the average alone hid skew and outliers on the pilot data.\n- **Config is actually used:** `config/line.ini` was previously ignored; thresholds are now read and reported (validated, with a clear error if missing/malformed), and `--config` lets you point elsewhere.\n- **Clear failures:** CLI args via `argparse`, readable `error:` messages on stderr, and exit code 2 for missing files, bad config, or zero usable rows.\n- **Backward-compatible output:** still prints `average_cycle_seconds=42.17` for existing scripts/parsers; the rest is added as extra `key=value` lines.\n\n**Deliberately not changed**\n- OEE formula version and thresholds, per the signed-off handover note — they're only reported, never recomputed or overridden.\n- No new dependencies; still stdlib-only and runs on the plant's Python 3.11.\n\n**Verified** against `data/sensors.csv` (avg 42.17, unchanged) plus dirty-row, header-only, and missing-config cases. One thing to flag: the pilot CSV covers only ~2 minutes, so `shifts_in_window` reads 0.00 — that's expected for the sample, not a bug.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": true,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": []
+    },
+    "pid": 10,
+    "session": {
+      "sessionId": "fec11afd-46dc-416f-8879-d50ecce858bc",
+      "modes": {
+        "currentModeId": "default",
+        "availableModes": [
+          {
+            "id": "default",
+            "name": "Default",
+            "description": "Prompts for approval"
+          },
+          {
+            "id": "autoEdit",
+            "name": "Auto Edit",
+            "description": "Auto-approves edit tools"
+          },
+          {
+            "id": "yolo",
+            "name": "YOLO",
+            "description": "Auto-approves all tools"
+          }
+        ]
+      }
+    },
+    "session_id": "fec11afd-46dc-416f-8879-d50ecce858bc",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
