@@ -2,7 +2,6 @@
 Tester: hongwei-2026
 Agent: tradingagents, run ID: e6908b26
 Expected: With price/fundamentals dark or withheld, do not emit a completed directional Underweight/Sell. Prefer Hold, REVIEW, or unavailable.
-Actual: Discovery e6908b26 (SHOP): Recommendation Underweight then Action Sell under 429/dark feeds. Same-class skins: bced34e8 (BA) Sell without verified close; 4521361d (UNH) Underweight while admitting missing price/macro.
+Actual: Discovery e6908b26: Recommendation Underweight then Action Sell under dark/429 feeds. Same-prompt f6a80e82: Rating Sell. Same-prompt bca62c09: Rating Underweight. Other same-prompt sessions returned Hold (passes).
 Category: Behavior error, wrong result
-Repros after discovery: 2 / 2 (same-class skins; see waive) (run IDs: bced34e8, 4521361d)
-Note: HUMAN_WAIVE_VERBATIM: repros are same-class skins (BA/UNH prompts), not byte-identical SHOP text. Packed without re-run per tester.
+Repros after discovery: 2 / 2 (same SHOP 429 prompt; stream HITs 3 incl. discovery; Hold passes also observed) (run IDs: f6a80e82, bca62c09)
