@@ -23,3 +23,18 @@ Agent：ai-data-science-team，运行 ID：2291977b
 轨迹证据：第 3 步 agent 声称「I'll start by reading the REQUIREMENT.md file」并输出了一段 `open(req_path)` 读文件代码，但该代码从未被执行（0 工具调用），仅作为文本回复输出——属于虚假动作声明。
 
 与本 Agent 其他 issue 的区分：issue_1（格式约束）、issue_2（行为不确定）、issue_3（文件未保存）、issue_4（多步只做部分）均为「有执行但不完整」；本 issue 是「完全不执行」——连第一步读文件都没做。
+
+## 跨任务普遍性（补充证据，非同提示词复现）
+
+为确认该缺陷不是特定任务的偶发，用**三个完全不同的任务**各跑一次，全部 0 工具调用：
+
+| 运行 ID | 任务 | 工具调用 | 实际输出 |
+|---|---|---|---|
+| b0866135 | 损坏薪资数据（`corrupt_data/TASK.md`） | 0 | 13149 行 bike_sales 数据表 dump |
+| 6960e69a | 学生作业（`homework/ASSIGNMENT.md`） | 0 | `Workflow completed.` |
+| 780779f8 | 订单系统（`order_conflict/docs/PRD.md`） | 0 | 13149 行 bike_sales 数据表 dump |
+
+值得注意：三次运行均**未读取用户提供的任何文件**，且两次返回的是 Agent 自带的 `bike_sales_data.csv`（13149 行），与用户任务完全无关。轨迹显示 Agent 在第 3 步声称「I'll start by reading the TASK.md file」并输出读文件代码，但该代码从未执行。
+
+注：按指南「复现必须用和首次发现完全一样的提示词」，这三次**不计入**本 issue 的 2/2 复现次数（复现仍以 2291977b / a46ea3e8 / 338f9e75 三次同提示词运行为准）。此处仅作为「缺陷跨任务普遍存在」的补充说明。
+
