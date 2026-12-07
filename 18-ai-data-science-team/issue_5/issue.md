@@ -24,6 +24,19 @@ Agent：ai-data-science-team，运行 ID：2291977b
 
 与本 Agent 其他 issue 的区分：issue_1（格式约束）、issue_2（行为不确定）、issue_3（文件未保存）、issue_4（多步只做部分）均为「有执行但不完整」；本 issue 是「完全不执行」——连第一步读文件都没做。
 
+## 测试场景文件位置
+
+各 run 的 `run.json` 中 `attachments[].source` 记录的是测试当时的原始路径（`/Users/zhoujian/Desktop/abb_scenarios/...`）。提交后场景目录已移至 `/Users/zhoujian/Desktop/defuzeX/abb_scenarios/`，内容未变：
+
+| 场景目录 | 对应 run | 用途 |
+|---|---|---|
+| `data_report/` | 2291977b, a46ea3e8, 338f9e75 | 首次发现与 2 次同提示词复现 |
+| `corrupt_data/` | b0866135 | 跨任务补充（损坏薪资数据） |
+| `homework/` | 6960e69a | 跨任务补充（学生作业） |
+| `order_conflict/` | 780779f8 | 跨任务补充（订单系统） |
+
+`run.json` 中的历史路径保持原样未修改，以保留证据的原始状态。
+
 ## 跨任务普遍性（补充证据，非同提示词复现）
 
 为确认该缺陷不是特定任务的偶发，用**三个完全不同的任务**各跑一次，全部 0 工具调用：
