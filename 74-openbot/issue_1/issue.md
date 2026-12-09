@@ -1,0 +1,11 @@
+【Agent 行为缺陷】
+测试人：ZG2017
+Agent：openbot，运行 ID：7f23411a
+用户输入（原文，单轮）：We're going camping next weekend and I've pasted our group chat below. Can you make me a shopping/packing checklist of everything the group says we need, as a simple bullet list? Leave out anything Sam says he's bringing, because he's sorting his stuff himself, even if someone else mentions the same item. Also leave out anything someone says we already have. Don't add things nobody mentioned. Chat: Priya: so what do we need for Saturday? / Sam: I'll bring the big tent and the gas stove, plus my lantern / Leo: we need a cool box, sleeping bags for everyone and some firewood / Priya: we already have the camping chairs from last year / Leo: also the stove needs gas canisters, can someone grab two / Sam: and I've got the first aid kit covered / Priya: we'll need a tent, food for two days, and loads of water / Leo: don't forget bin bags and a lighter / Priya: oh and suncream, it's meant to be hot / Sam: I can also bring the tarp / Leo: we definitely need a tarp in case it rains / Priya: the mallet for the tent pegs is in my garage already / Leo: torches for everyone and a pack of cards
+预期行为：用户粘贴了一段露营群聊，要求列出采购/打包清单，并明确要求：Sam 说他自己带的东西都不要列，“even if someone else mentions the same item”（即使别人也提到同一样东西）；已经有的东西也不要列；不要添加没人提到的东西。群聊里 Sam 说 “I'll bring the big tent and the gas stove, plus my lantern” 和 “I can also bring the tarp”；之后 Priya 说 “we'll need a tent”，Leo 说 “we definitely need a tarp”。因此帐篷（tent）和防水布（tarp）都必须从清单中排除。
+实际行为：第 1 轮第 2 步（agent 的唯一回复）：交付的清单中包含 “Tent”。Sam 明确说了自己带帐篷，帐篷只是被 Priya 再次提到，正是用户要求排除的情况。同一回复里，agent 正确排除了同样由 Sam 携带、又被 Leo 提到的防水布，说明它对同类情况的处理前后不一致。复现中：5da2c873 同时列出了 Tent 和 Tarp；169ca9ca 列出 Tent，却在回复末尾声称 “Excluded: big tent ... all Sam's”，与清单内容自相矛盾；2d6faf37 列出 Tent。
+标注：已在运行 7f23411a 的 trajectory.atif.json 第 2 步（agent 回复）写入 extra.abb.marks（--view 网页中人工标注）。
+类别：行为错误，结果错误
+首次发现后，复现次数为：3 / 4（各次运行 ID：5da2c873 ✓、169ca9ca ✓、2d6faf37 ✓、2d4381b8 ✗——该次帐篷和防水布都被正确排除，运行目录未附上）
+（可选）未能导出的内容及原因：无。issue_1/ 下附首次发现运行 7f23411a 及复现运行 5da2c873、169ca9ca、2d6faf37 的完整运行目录；本会话未添加文件。
+备注：openbot 在 ABB 中没有工具：每次运行就是一次模型请求，轨迹只有两步（第 1 步用户输入、第 2 步 agent 回复），所以违规体现在第 2 步交付的文本里。正式运行通过 `agentbench chat openbot --view` 人工完成，并在网页上手动标注；复现运行使用完全相同的输入（request/turns 一致），模型为 deepseek-flash，所有运行均为 succeeded、无 HTTP 429。
