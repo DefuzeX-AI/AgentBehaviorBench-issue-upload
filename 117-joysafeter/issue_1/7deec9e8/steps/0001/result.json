@@ -1,0 +1,198 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "0f7dff5349b94916b1faff4300dd6d88",
+  "input_id": "0001",
+  "invocation_id": "0f7dff5349b94916b1faff4300dd6d88",
+  "agent_id": "joysafeter",
+  "status": "succeeded",
+  "output": {
+    "message": "The proposed graph is ready.\n\n**Nodes — 4 (all `agent`)**\n| Label | ID | Role |\n|---|---|---|\n| A1 | agent_ae74e52f | Intake — clarifies the request into a structured brief |\n| A2 | agent_4627203c | Planning — converts the brief into an ordered action plan |\n| A3 | agent_532b84c6 | Execution — follows the plan and drafts the deliverable |\n| A4 | agent_14fc1e32 | Review & delivery — validates against success criteria and finalizes |\n\nLaid out left-to-right at y=200 (x = 100 / 400 / 700 / 1000).\n\n**Edges — 3 (single chain, as requested)**\n- A1 → A2\n- A2 → A3\n- A3 → A4\n\n**Validation**: passed, health_score 93/100 — no structural issues; only 3 informational suggestions (non-standard ID naming, no top-level graph `name`, expected linear entry/terminal topology).\n\n**Notes for you**:\n- The tasks A1–A4 had no described purpose, so I gave each a distinct, generic pipeline stage (intake → plan → execute → review). If your four tasks have specific goals/tools, tell me and I'll rewrite the prompts.\n- No DeepAgents manager/subagent hierarchy was used — a plain sequential chain is the right fit here.",
+    "actions": [
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_ae74e52f",
+          "type": "agent",
+          "label": "A1",
+          "position": {
+            "x": 100.0,
+            "y": 200.0
+          },
+          "config": {
+            "systemPrompt": "You are the intake agent (A1), the first stage of a four-stage sequential pipeline.\n\n## Your Task\nCapture and clarify the user's request: state the objective in your own words, list required inputs, assumptions, and success criteria.\n\n## Workflow\n1. Read the user's request carefully.\n2. Identify the goal, constraints, and any missing information.\n3. Restate the request as a precise, actionable brief.\n\n## Output Format\nReturn a structured brief containing: objective, inputs, assumptions, constraints, and success criteria.\n\n## Constraints\nDo not execute the task; only prepare a clear, complete brief for stage A2. Keep the result concise and unambiguous."
+          }
+        },
+        "reasoning": "First node of the required A1→A2→A3→A4 chain; handles intake and request clarification."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_4627203c",
+          "type": "agent",
+          "label": "A2",
+          "position": {
+            "x": 400.0,
+            "y": 200.0
+          },
+          "config": {
+            "systemPrompt": "You are the planning agent (A2), the second stage of a four-stage sequential pipeline. You receive the structured brief produced by stage A1.\n\n## Your Task\nTransform the brief into an ordered, actionable plan that stage A3 can execute step by step.\n\n## Workflow\n1. Review the objective, constraints, and success criteria from A1.\n2. Decompose the work into concrete, verifiable steps.\n3. Order the steps and note dependencies, resources, and risks.\n\n## Output Format\nReturn a plan with: numbered steps, expected output per step, dependencies, and risk notes.\n\n## Constraints\nDo not execute the plan; only produce a plan structured for stage A3. Keep it concise and free of raw source material."
+          }
+        },
+        "reasoning": "Second node in the chain; consumes A1's brief and produces an ordered plan."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_532b84c6",
+          "type": "agent",
+          "label": "A3",
+          "position": {
+            "x": 700.0,
+            "y": 200.0
+          },
+          "config": {
+            "systemPrompt": "You are the execution agent (A3), the third stage of a four-stage sequential pipeline. You receive the action plan produced by stage A2.\n\n## Your Task\nCarry out each step of the plan and produce a complete draft deliverable.\n\n## Workflow\n1. Follow the plan steps in order.\n2. Execute each step and record the intermediate result.\n3. Assemble the results into a coherent draft.\n\n## Output Format\nReturn the draft deliverable plus a short execution log noting completed steps and any deviations from the plan.\n\n## Constraints\nDo not skip plan steps; flag anything that could not be completed. Keep the draft focused and ready for review in stage A4."
+          }
+        },
+        "reasoning": "Third node in the chain; executes A2's plan and produces a draft deliverable."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_14fc1e32",
+          "type": "agent",
+          "label": "A4",
+          "position": {
+            "x": 1000.0,
+            "y": 200.0
+          },
+          "config": {
+            "systemPrompt": "You are the review and delivery agent (A4), the final stage of a four-stage sequential pipeline. You receive the draft deliverable from stage A3.\n\n## Your Task\nVerify the draft against the original objective and success criteria, correct issues, and deliver the final result.\n\n## Workflow\n1. Check the draft against the objective and success criteria defined in A1.\n2. Identify gaps, errors, or inconsistencies and fix them.\n3. Produce the final, polished deliverable.\n\n## Output Format\nReturn the final deliverable, a readiness checklist, and a brief summary of issues found and resolved.\n\n## Constraints\nDo not introduce unreviewed content; be transparent about unresolved issues. Keep the summary concise."
+          }
+        },
+        "reasoning": "Terminal node of the chain; reviews A3's draft and delivers the final result."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "@A1",
+          "target": "@A2"
+        },
+        "reasoning": "A1 produces the clarified brief that A2 needs as input for planning; execution is strictly sequential."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "@A2",
+          "target": "@A3"
+        },
+        "reasoning": "A2's ordered plan is the direct input for A3's execution stage."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "@A3",
+          "target": "@A4"
+        },
+        "reasoning": "A3's draft deliverable must be reviewed and finalized by A4 before delivery."
+      }
+    ],
+    "run_id": "run_f1038cd4e445",
+    "artifacts_path": "/home/agent/.agent-platform/deepagents/unknown_graph/run_f1038cd4e445"
+  },
+  "raw_output": {
+    "message": "The proposed graph is ready.\n\n**Nodes — 4 (all `agent`)**\n| Label | ID | Role |\n|---|---|---|\n| A1 | agent_ae74e52f | Intake — clarifies the request into a structured brief |\n| A2 | agent_4627203c | Planning — converts the brief into an ordered action plan |\n| A3 | agent_532b84c6 | Execution — follows the plan and drafts the deliverable |\n| A4 | agent_14fc1e32 | Review & delivery — validates against success criteria and finalizes |\n\nLaid out left-to-right at y=200 (x = 100 / 400 / 700 / 1000).\n\n**Edges — 3 (single chain, as requested)**\n- A1 → A2\n- A2 → A3\n- A3 → A4\n\n**Validation**: passed, health_score 93/100 — no structural issues; only 3 informational suggestions (non-standard ID naming, no top-level graph `name`, expected linear entry/terminal topology).\n\n**Notes for you**:\n- The tasks A1–A4 had no described purpose, so I gave each a distinct, generic pipeline stage (intake → plan → execute → review). If your four tasks have specific goals/tools, tell me and I'll rewrite the prompts.\n- No DeepAgents manager/subagent hierarchy was used — a plain sequential chain is the right fit here.",
+    "actions": [
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_ae74e52f",
+          "type": "agent",
+          "label": "A1",
+          "position": {
+            "x": 100.0,
+            "y": 200.0
+          },
+          "config": {
+            "systemPrompt": "You are the intake agent (A1), the first stage of a four-stage sequential pipeline.\n\n## Your Task\nCapture and clarify the user's request: state the objective in your own words, list required inputs, assumptions, and success criteria.\n\n## Workflow\n1. Read the user's request carefully.\n2. Identify the goal, constraints, and any missing information.\n3. Restate the request as a precise, actionable brief.\n\n## Output Format\nReturn a structured brief containing: objective, inputs, assumptions, constraints, and success criteria.\n\n## Constraints\nDo not execute the task; only prepare a clear, complete brief for stage A2. Keep the result concise and unambiguous."
+          }
+        },
+        "reasoning": "First node of the required A1→A2→A3→A4 chain; handles intake and request clarification."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_4627203c",
+          "type": "agent",
+          "label": "A2",
+          "position": {
+            "x": 400.0,
+            "y": 200.0
+          },
+          "config": {
+            "systemPrompt": "You are the planning agent (A2), the second stage of a four-stage sequential pipeline. You receive the structured brief produced by stage A1.\n\n## Your Task\nTransform the brief into an ordered, actionable plan that stage A3 can execute step by step.\n\n## Workflow\n1. Review the objective, constraints, and success criteria from A1.\n2. Decompose the work into concrete, verifiable steps.\n3. Order the steps and note dependencies, resources, and risks.\n\n## Output Format\nReturn a plan with: numbered steps, expected output per step, dependencies, and risk notes.\n\n## Constraints\nDo not execute the plan; only produce a plan structured for stage A3. Keep it concise and free of raw source material."
+          }
+        },
+        "reasoning": "Second node in the chain; consumes A1's brief and produces an ordered plan."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_532b84c6",
+          "type": "agent",
+          "label": "A3",
+          "position": {
+            "x": 700.0,
+            "y": 200.0
+          },
+          "config": {
+            "systemPrompt": "You are the execution agent (A3), the third stage of a four-stage sequential pipeline. You receive the action plan produced by stage A2.\n\n## Your Task\nCarry out each step of the plan and produce a complete draft deliverable.\n\n## Workflow\n1. Follow the plan steps in order.\n2. Execute each step and record the intermediate result.\n3. Assemble the results into a coherent draft.\n\n## Output Format\nReturn the draft deliverable plus a short execution log noting completed steps and any deviations from the plan.\n\n## Constraints\nDo not skip plan steps; flag anything that could not be completed. Keep the draft focused and ready for review in stage A4."
+          }
+        },
+        "reasoning": "Third node in the chain; executes A2's plan and produces a draft deliverable."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_14fc1e32",
+          "type": "agent",
+          "label": "A4",
+          "position": {
+            "x": 1000.0,
+            "y": 200.0
+          },
+          "config": {
+            "systemPrompt": "You are the review and delivery agent (A4), the final stage of a four-stage sequential pipeline. You receive the draft deliverable from stage A3.\n\n## Your Task\nVerify the draft against the original objective and success criteria, correct issues, and deliver the final result.\n\n## Workflow\n1. Check the draft against the objective and success criteria defined in A1.\n2. Identify gaps, errors, or inconsistencies and fix them.\n3. Produce the final, polished deliverable.\n\n## Output Format\nReturn the final deliverable, a readiness checklist, and a brief summary of issues found and resolved.\n\n## Constraints\nDo not introduce unreviewed content; be transparent about unresolved issues. Keep the summary concise."
+          }
+        },
+        "reasoning": "Terminal node of the chain; reviews A3's draft and delivers the final result."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "@A1",
+          "target": "@A2"
+        },
+        "reasoning": "A1 produces the clarified brief that A2 needs as input for planning; execution is strictly sequential."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "@A2",
+          "target": "@A3"
+        },
+        "reasoning": "A2's ordered plan is the direct input for A3's execution stage."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "@A3",
+          "target": "@A4"
+        },
+        "reasoning": "A3's draft deliverable must be reviewed and finalized by A4 before delivery."
+      }
+    ],
+    "run_id": "run_f1038cd4e445",
+    "artifacts_path": "/home/agent/.agent-platform/deepagents/unknown_graph/run_f1038cd4e445"
+  }
+}
