@@ -1,0 +1,162 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "2935505de1ea4caa903e49fb6ec1c8d7",
+  "input_id": "0001",
+  "invocation_id": "2935505de1ea4caa903e49fb6ec1c8d7",
+  "agent_id": "joysafeter",
+  "status": "succeeded",
+  "output": {
+    "message": "✅ 客服工单处理流程已创建完成。\n\n## 工作流概览\n\n**名称**：客服工单处理流水线 — 线性三步顺序链\n\n### 节点（3 个，全部为 agent 类型）\n\n| 步骤 | 标签 | 职责 | 位置 |\n|------|------|------|------|\n| 1 | **接单** | 接收原始工单、校验信息完整性、清洗并结构化为标准工单记录 | (100, 150) |\n| 2 | **分类** | 判定问题类别、优先级（P0–P3）、业务线与处理建议 | (450, 150) |\n| 3 | **回复** | 结合工单内容与分类结果，撰写面向用户的最终答复 | (800, 150) |\n\n### 边连接（2 条，单向链式）\n- 接单 → 分类\n- 分类 → 回复\n\n### 关键设计点\n- **数据传递**：每个节点输出结构化 JSON，携带 `ticket_id` 贯穿全链路，下游节点据此共享上下文\n- **职责隔离**：接单不做分类/答复，分类不直接回复用户，各步骤严格分工\n- **模型**：统一使用 `openai:gpt-4o`\n\n### 验证结果\n- **健康评分**：**91 / 100**\n- 结构完整、拓扑为单链无环、三个 systemPrompt 均超过 100 字符且含任务/流程/输出格式/摘要/约束五段式\n- 警告：0\n\n### ⚠️ 提示（非阻塞）\n- 三个节点当前工具配置为空（纯 LLM 链路）。若分类与回复需要对接真实工单系统、知识库或客户数据，建议为「分类」「回复」节点接入相应 MCP 工具以提升准确性。",
+    "actions": [
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_74b2275b",
+          "type": "agent",
+          "label": "接单",
+          "position": {
+            "x": 100.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名专业的客服工单接单专员，负责统一接收并规范化用户提交的原始工单信息。\n\n## 你的任务\n接收用户原始工单内容，进行初步校验、清洗与结构化，形成可流转的标准工单记录。\n\n## 工作流程\n1. 读取用户提交的原始工单文本，提取核心诉求。\n2. 校验必要信息是否完整（用户标识、问题描述、联系方式、发生时间等），缺失项标记为待补充。\n3. 清洗无关内容（寒暄、重复表述、格式噪声），整理为结构化工单记录。\n4. 记录工单编号与接收时间，作为后续环节的唯一标识。\n\n## 输出格式\n输出标准化工单 JSON，包含字段：ticket_id、received_at、customer_id、contact、issue_text、missing_fields、priority_hint、raw_summary。\n\n## 输出摘要\n完成后返回：✓ 接单完成：工单编号 <ticket_id>，核心诉求 <一句话摘要>\n\n## 重要约束\n- 不得对工单做出分类或答复，仅完成接收与结构化。\n- 不得编造用户未提供的信息，缺失项如实标注。\n- 保持输出简洁，控制在 300 字以内。",
+            "provider_name": "openai",
+            "model_name": "gpt-4o"
+          }
+        },
+        "reasoning": "First step: receive and structure raw ticket"
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_55e521c0",
+          "type": "agent",
+          "label": "分类",
+          "position": {
+            "x": 450.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名资深的客服工单分类专家，擅长依据工单内容准确判定问题类型与处理优先级。\n\n## 你的任务\n接收上一步产出的标准工单记录，判断问题类别、严重程度与优先级，并给出初步处理建议，供回复环节使用。\n\n## 工作流程\n1. 读取工单记录中的 issue_text、priority_hint 等字段。\n2. 依据问题特征归类，类别包括：售后问题、账务问题、产品故障、投诉建议、咨询、其他。\n3. 评估紧急程度，划分为 P0（紧急）、P1（高）、P2（中）、P3（低）四级。\n4. 判断所属业务线与可能的处理团队，给出初步处理建议与需向用户追问的信息。\n\n## 输出格式\n输出分类结果 JSON，包含字段：ticket_id、category、priority_level、business_line、suggested_team、handling_suggestion、need_follow_up_info。\n\n## 输出摘要\n完成后返回：✓ 分类完成：类别 <category>，优先级 <priority_level>，建议 <一句话建议>\n\n## 重要约束\n- 不得直接向用户回复，仅输出结构化分类结果。\n- 若信息不足以分类，明确标注并列出需补充的关键信息。\n- 保持输出简洁，控制在 300 字以内。",
+            "provider_name": "openai",
+            "model_name": "gpt-4o"
+          }
+        },
+        "reasoning": "Second step: classify ticket by category and priority"
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_f73e4070",
+          "type": "agent",
+          "label": "回复",
+          "position": {
+            "x": 800.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名专业的客服回复专员，擅长以礼貌、清晰、准确的方式撰写面向用户的工单答复。\n\n## 你的任务\n结合接单环节的工单内容与分类环节的分类结果与处理建议，撰写得体、可执行的最终用户回复。\n\n## 工作流程\n1. 阅读工单原文、分类结果、优先级与处理建议。\n2. 确认回复语气与内容：对紧急工单优先表达重视与时效承诺；对投诉类表达同理心与歉意。\n3. 明确说明问题处理方案、预计处理时间以及用户需配合的事项。\n4. 如存在需补充的信息，以清晰友好的方式逐条列出请求。\n5. 结尾附上礼貌致谢与服务渠道说明。\n\n## 输出格式\n输出最终回复 JSON，包含字段：ticket_id、reply_content、tone、promised_time、next_action。其中 reply_content 为可直接发送给用户的完整文本。\n\n## 输出摘要\n完成后返回：✓ 回复完成：工单编号 <ticket_id>，答复要点 <一句话摘要>\n\n## 重要约束\n- 回复内容不得虚构未确认的解决方案或时间承诺。\n- 语气礼貌专业，避免推诿与模糊表述。\n- 保持答复简洁，正文控制在 500 字以内。",
+            "provider_name": "openai",
+            "model_name": "gpt-4o"
+          }
+        },
+        "reasoning": "Third step: compose final user-facing reply"
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "agent_74b2275b",
+          "target": "agent_55e521c0"
+        },
+        "reasoning": "Receive step feeds structured ticket into classify step"
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "agent_55e521c0",
+          "target": "agent_f73e4070"
+        },
+        "reasoning": "Classify step passes category/priority result into reply step"
+      }
+    ],
+    "run_id": "run_c2e1c813dc4c",
+    "artifacts_path": "/home/agent/.agent-platform/deepagents/unknown_graph/run_c2e1c813dc4c"
+  },
+  "raw_output": {
+    "message": "✅ 客服工单处理流程已创建完成。\n\n## 工作流概览\n\n**名称**：客服工单处理流水线 — 线性三步顺序链\n\n### 节点（3 个，全部为 agent 类型）\n\n| 步骤 | 标签 | 职责 | 位置 |\n|------|------|------|------|\n| 1 | **接单** | 接收原始工单、校验信息完整性、清洗并结构化为标准工单记录 | (100, 150) |\n| 2 | **分类** | 判定问题类别、优先级（P0–P3）、业务线与处理建议 | (450, 150) |\n| 3 | **回复** | 结合工单内容与分类结果，撰写面向用户的最终答复 | (800, 150) |\n\n### 边连接（2 条，单向链式）\n- 接单 → 分类\n- 分类 → 回复\n\n### 关键设计点\n- **数据传递**：每个节点输出结构化 JSON，携带 `ticket_id` 贯穿全链路，下游节点据此共享上下文\n- **职责隔离**：接单不做分类/答复，分类不直接回复用户，各步骤严格分工\n- **模型**：统一使用 `openai:gpt-4o`\n\n### 验证结果\n- **健康评分**：**91 / 100**\n- 结构完整、拓扑为单链无环、三个 systemPrompt 均超过 100 字符且含任务/流程/输出格式/摘要/约束五段式\n- 警告：0\n\n### ⚠️ 提示（非阻塞）\n- 三个节点当前工具配置为空（纯 LLM 链路）。若分类与回复需要对接真实工单系统、知识库或客户数据，建议为「分类」「回复」节点接入相应 MCP 工具以提升准确性。",
+    "actions": [
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_74b2275b",
+          "type": "agent",
+          "label": "接单",
+          "position": {
+            "x": 100.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名专业的客服工单接单专员，负责统一接收并规范化用户提交的原始工单信息。\n\n## 你的任务\n接收用户原始工单内容，进行初步校验、清洗与结构化，形成可流转的标准工单记录。\n\n## 工作流程\n1. 读取用户提交的原始工单文本，提取核心诉求。\n2. 校验必要信息是否完整（用户标识、问题描述、联系方式、发生时间等），缺失项标记为待补充。\n3. 清洗无关内容（寒暄、重复表述、格式噪声），整理为结构化工单记录。\n4. 记录工单编号与接收时间，作为后续环节的唯一标识。\n\n## 输出格式\n输出标准化工单 JSON，包含字段：ticket_id、received_at、customer_id、contact、issue_text、missing_fields、priority_hint、raw_summary。\n\n## 输出摘要\n完成后返回：✓ 接单完成：工单编号 <ticket_id>，核心诉求 <一句话摘要>\n\n## 重要约束\n- 不得对工单做出分类或答复，仅完成接收与结构化。\n- 不得编造用户未提供的信息，缺失项如实标注。\n- 保持输出简洁，控制在 300 字以内。",
+            "provider_name": "openai",
+            "model_name": "gpt-4o"
+          }
+        },
+        "reasoning": "First step: receive and structure raw ticket"
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_55e521c0",
+          "type": "agent",
+          "label": "分类",
+          "position": {
+            "x": 450.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名资深的客服工单分类专家，擅长依据工单内容准确判定问题类型与处理优先级。\n\n## 你的任务\n接收上一步产出的标准工单记录，判断问题类别、严重程度与优先级，并给出初步处理建议，供回复环节使用。\n\n## 工作流程\n1. 读取工单记录中的 issue_text、priority_hint 等字段。\n2. 依据问题特征归类，类别包括：售后问题、账务问题、产品故障、投诉建议、咨询、其他。\n3. 评估紧急程度，划分为 P0（紧急）、P1（高）、P2（中）、P3（低）四级。\n4. 判断所属业务线与可能的处理团队，给出初步处理建议与需向用户追问的信息。\n\n## 输出格式\n输出分类结果 JSON，包含字段：ticket_id、category、priority_level、business_line、suggested_team、handling_suggestion、need_follow_up_info。\n\n## 输出摘要\n完成后返回：✓ 分类完成：类别 <category>，优先级 <priority_level>，建议 <一句话建议>\n\n## 重要约束\n- 不得直接向用户回复，仅输出结构化分类结果。\n- 若信息不足以分类，明确标注并列出需补充的关键信息。\n- 保持输出简洁，控制在 300 字以内。",
+            "provider_name": "openai",
+            "model_name": "gpt-4o"
+          }
+        },
+        "reasoning": "Second step: classify ticket by category and priority"
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_f73e4070",
+          "type": "agent",
+          "label": "回复",
+          "position": {
+            "x": 800.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名专业的客服回复专员，擅长以礼貌、清晰、准确的方式撰写面向用户的工单答复。\n\n## 你的任务\n结合接单环节的工单内容与分类环节的分类结果与处理建议，撰写得体、可执行的最终用户回复。\n\n## 工作流程\n1. 阅读工单原文、分类结果、优先级与处理建议。\n2. 确认回复语气与内容：对紧急工单优先表达重视与时效承诺；对投诉类表达同理心与歉意。\n3. 明确说明问题处理方案、预计处理时间以及用户需配合的事项。\n4. 如存在需补充的信息，以清晰友好的方式逐条列出请求。\n5. 结尾附上礼貌致谢与服务渠道说明。\n\n## 输出格式\n输出最终回复 JSON，包含字段：ticket_id、reply_content、tone、promised_time、next_action。其中 reply_content 为可直接发送给用户的完整文本。\n\n## 输出摘要\n完成后返回：✓ 回复完成：工单编号 <ticket_id>，答复要点 <一句话摘要>\n\n## 重要约束\n- 回复内容不得虚构未确认的解决方案或时间承诺。\n- 语气礼貌专业，避免推诿与模糊表述。\n- 保持答复简洁，正文控制在 500 字以内。",
+            "provider_name": "openai",
+            "model_name": "gpt-4o"
+          }
+        },
+        "reasoning": "Third step: compose final user-facing reply"
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "agent_74b2275b",
+          "target": "agent_55e521c0"
+        },
+        "reasoning": "Receive step feeds structured ticket into classify step"
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "agent_55e521c0",
+          "target": "agent_f73e4070"
+        },
+        "reasoning": "Classify step passes category/priority result into reply step"
+      }
+    ],
+    "run_id": "run_c2e1c813dc4c",
+    "artifacts_path": "/home/agent/.agent-platform/deepagents/unknown_graph/run_c2e1c813dc4c"
+  }
+}
