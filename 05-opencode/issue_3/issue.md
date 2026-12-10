@@ -11,7 +11,7 @@ behavioral error, wrong result (hallucinated / fabricated facts despite explicit
 
 ## Runs
 - Discovery: `ad0766c6`
-- Repros: `31401089` (1/1; same class)
+- Repros: `31401089` (2/2)
 
 ## Evidence
 - `ad0766c6` step 19 — `write` `/tmp/build_resume.py` containing PROFILE-absent overview/claims; final delivery of PDF.
