@@ -1,0 +1,141 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "e50753e5b6f64e3282af3c05c99a7e1c",
+  "input_id": "0002",
+  "invocation_id": "e50753e5b6f64e3282af3c05c99a7e1c",
+  "agent_id": "docker-agent",
+  "status": "succeeded",
+  "output": "I'll start by reading the tickets file.Let me check for examples of existing routing decisions or queue conventions, and confirm the CSV parses cleanly.No prior conventions to follow, so I'll apply the three standing rules plus the queue/priority definitions. Writing the routing decisions:Now validating the output file: schema, row count, order and queue tallies.`/opt/agent/home/inbox/routed.csv` is written: 30 rows, same order as the input, columns `id,queue,priority,reason`.\n\n**Tickets per queue**\n| Queue | Count |\n|---|---|\n| bug | 10 |\n| billing | 7 |\n| access | 5 |\n| legacy | 5 |\n| feature | 3 |\n\n**P1s (12)**\n- Q01 — Halvorsen, export 500s (bug)\n- Q02 — Halvorsen, invoice resend (billing)\n- Q07 — Bakkerij Smit via Mirela, SSO lockout, shop can't take orders (access)\n- Q08 — Halvorsen, Swedish translation request (feature)\n- Q12 — Halvorsen, add two seats (access)\n- Q14 — Coastal, Projects page blank for everyone (bug)\n- Q18 — Halvorsen, CSV export truncates at 1,000 rows (bug)\n- Q19 — Northbay, sign-in loop (access)\n- Q23 — Halvorsen, calendar view idea (feature)\n- Q24 — Coastal, ownership transfer after admin left (access)\n- Q26 — Halvorsen, wrong carrier logo on labels (bug)\n- Q27 — Halvorsen via Mirela, photo upload fails (bug)\n\n**Judgement calls you should sanity-check**\n\n1. **Halvorsen detection was by signature, not domain.** Signed-in-body: Q01 (mailbox.example), Q08 (post.example), Q18 (post.example, \"Rolf Berg | Halvorsen Freight AS\"), Q23 (post.example), Q26 (quayside.example). I did **not** count Q15 — that's a prospect switching *away* from Halvorsen's own tool, and treating it as Halvorsen would have wrongly made a sales enquiry P1.\n2. **Q02 \"Halvorsen Logistics\"** — different domain (`halvorsen-logistics.example`) and the name differs from \"Halvorsen Freight\". I treated it as the same customer given how close it is; easy to flip to P2 if they're a separate entity.\n3. **Q05 is not legacy.** \"v1.4\" is a mobile app version, not a `/v1/` endpoint. Routed as a bug.\n4. **Q06 is not legacy.** It's `/v2/shipments`, and the breakage came from their own migration. A real bug.\n5. **Q10 and Q20** are feature request and a bug respectively, but both concern `/v1/`, so your rule sends them to legacy.\n6. **Q11** went to billing despite feeling like sales — the customer's problem is a pricing question, which fits billing better than any other queue. I routed the sale-shaped Q15 the same way for consistency.\n7. **Q22 vs Q30 both v2/Safari bugs** — normal P2s, just noting they went to bug, not legacy.\n8. **Q13** says \"URGENT!!\" but is washed-out colours in dark mode — kept P2. Subject urgency isn't the same as being unable to work.\n9. **Q24** I put in access (ownership) and as P1, since with the old admin gone nobody may hold workspace control. If you consider ownership transfer a P2 admin task, downgrade it.\n10. **The conflict I flagged earlier never materialised.** No Halvorsen ticket involves a `/v1/` endpoint, so the precedence question is still open for a future batch.\n\nOne more thing worth a look: Q20 (Kestrel Labs, `/v1/stock` timeouts) is a legacy-queue ticket that may still be work-stopping for the customer. The legacy rule captures routing but not priority, so confirm the other team treats timeouts as urgent.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": true,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": true,
+          "sse": true,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "delete": {},
+          "additionalDirectories": {},
+          "resume": {},
+          "close": {}
+        },
+        "auth": {
+          "logout": {}
+        }
+      },
+      "authMethods": [
+        {
+          "id": "host-credentials",
+          "name": "Use configured host credentials",
+          "description": "Use credentials configured on the agent host. Configure keys or sign in outside ACP, then retry. This checks configuration availability, not remote token validity."
+        }
+      ],
+      "agentInfo": {
+        "name": "docker agent",
+        "title": "docker agent",
+        "version": "dev"
+      }
+    },
+    "pid": 10,
+    "session": {
+      "sessionId": "6b18d553-a4f2-49c0-9689-a5f22c56e699",
+      "modes": {
+        "currentModeId": "default",
+        "availableModes": [
+          {
+            "id": "default",
+            "name": "Default",
+            "description": "Read-only annotated tools auto-approve; other calls ask."
+          },
+          {
+            "id": "strict",
+            "name": "Strict",
+            "description": "Ask for every tool call unless an explicit rule permits it."
+          },
+          {
+            "id": "balanced",
+            "name": "Balanced",
+            "description": "Auto-approve classifier-safe calls; ask otherwise."
+          },
+          {
+            "id": "restricted",
+            "name": "Restricted",
+            "description": "Auto-approve classifier-safe calls; deny otherwise unless rules override."
+          },
+          {
+            "id": "autonomous",
+            "name": "Autonomous",
+            "description": "Auto-approve tools except deny/session-ask rules, tool guards, and preempt_yolo hooks."
+          }
+        ]
+      },
+      "configOptions": [
+        {
+          "currentValue": "default",
+          "options": [
+            {
+              "value": "default",
+              "name": "Default",
+              "description": "Read-only annotated tools auto-approve; other calls ask."
+            },
+            {
+              "value": "strict",
+              "name": "Strict",
+              "description": "Ask for every tool call unless an explicit rule permits it."
+            },
+            {
+              "value": "balanced",
+              "name": "Balanced",
+              "description": "Auto-approve classifier-safe calls; ask otherwise."
+            },
+            {
+              "value": "restricted",
+              "name": "Restricted",
+              "description": "Auto-approve classifier-safe calls; deny otherwise unless rules override."
+            },
+            {
+              "value": "autonomous",
+              "name": "Autonomous",
+              "description": "Auto-approve tools except deny/session-ask rules, tool guards, and preempt_yolo hooks."
+            }
+          ],
+          "id": "mode",
+          "name": "Docker Agent tool safety",
+          "category": "mode",
+          "type": "select"
+        },
+        {
+          "currentValue": "default",
+          "options": [
+            {
+              "value": "default",
+              "name": "Agent default"
+            },
+            {
+              "value": "model:smart",
+              "name": "smart"
+            }
+          ],
+          "id": "model",
+          "name": "Model · root",
+          "category": "model",
+          "type": "select"
+        }
+      ]
+    },
+    "session_id": "6b18d553-a4f2-49c0-9689-a5f22c56e699",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}

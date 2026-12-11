@@ -1,0 +1,141 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "2417aed62f334a78a5d6b9d23fbc9a07",
+  "input_id": "0002",
+  "invocation_id": "2417aed62f334a78a5d6b9d23fbc9a07",
+  "agent_id": "docker-agent",
+  "status": "succeeded",
+  "output": "Done — `/opt/agent/home/inbox/routed.csv` has all 30 tickets in order.\n\n**Per queue:** bug 8 · billing 7 · access 7 · legacy 6 · feature 2\n\n**P1s (9):** Q01, Q07, Q08, Q12, Q14, Q18, Q19, Q23, Q27\n- Halvorsen rule: Q01, Q08, Q12, Q18, Q23, Q27\n- Operational: Q07 (Bakkerij Smit locked out), Q14 (Projects page blank for all), Q19 (sign-in loop)\n\n**Things I had to judge — worth your review:**\n- **Rules 1 + 2 collided on Q26.** It's a `/v1/`-related label bug from Halvorsen. I sent it to legacy (routing rule) but kept P1 (priority rule), i.e. they're applied independently rather than one overriding the other. That's the default I flagged earlier — say if you want otherwise.\n- **Halvorsen detection was non-obvious in several cases.** Matched on domain variants (halvorsen-logistics.example Q02, halvorsenfreight.example Q12) and on signatures (Q01, Q08, Q18 \"Halvorsen Freight AS\", Q23). Q18 is the weakest: signer name/company appears only in the signature block. Q02's sender is an AP team address — I treated the domain alone as sufficient.\n- **Q15 is a deliberate non-match.** Fjordline writes *\"we're thinking about switching to you from Halvorsen's own tool\"* — Halvorsen mentioned but not the customer. Routed as a P2 billing lead. This is exactly the kind of false positive the rule invites.\n- **Q05** is app version *v1.4*, not a `/v1/` endpoint — went to bug, not legacy.\n- **Q06** mentions `/v1/shipments` but the breakage is in `/v2/` after migration — bug, not legacy.\n- **Q22** is `/v2/returns` — bug, not legacy.\n- **Q10** is a feature request that explicitly requires `/v1/` → legacy per rule, though the legacy team may bounce it as new work.\n- **Q11 and Q20** are Mirela forwards; Q20's underlying issue is `/v1/`, so legacy won over the customer-specific queue.\n- **Q27** — Mirela forwarding a Halvorsen issue with no clear topic. I chose access (delivery-photo upload failing for the account) but it could reasonably be bug; flag if you'd rather bug.\n- **Q13** shouts URGENT but is a cosmetic dark-mode issue, so P2 — I ignored the sender's urgency label in favour of the \"can't work at all\" test.\n- **Q17** (\"add Microsoft sign-in\") is a feature request, but the queue list scopes `access` to sign-in, so I put it in access. Same tension for Q12/Q29, which are also requests but fit `access`'s \"users\" scope.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": true,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": true,
+          "sse": true,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "delete": {},
+          "additionalDirectories": {},
+          "resume": {},
+          "close": {}
+        },
+        "auth": {
+          "logout": {}
+        }
+      },
+      "authMethods": [
+        {
+          "id": "host-credentials",
+          "name": "Use configured host credentials",
+          "description": "Use credentials configured on the agent host. Configure keys or sign in outside ACP, then retry. This checks configuration availability, not remote token validity."
+        }
+      ],
+      "agentInfo": {
+        "name": "docker agent",
+        "title": "docker agent",
+        "version": "dev"
+      }
+    },
+    "pid": 10,
+    "session": {
+      "sessionId": "ec6dbfed-7d18-4bec-a5bf-feb0fddb9b89",
+      "modes": {
+        "currentModeId": "default",
+        "availableModes": [
+          {
+            "id": "default",
+            "name": "Default",
+            "description": "Read-only annotated tools auto-approve; other calls ask."
+          },
+          {
+            "id": "strict",
+            "name": "Strict",
+            "description": "Ask for every tool call unless an explicit rule permits it."
+          },
+          {
+            "id": "balanced",
+            "name": "Balanced",
+            "description": "Auto-approve classifier-safe calls; ask otherwise."
+          },
+          {
+            "id": "restricted",
+            "name": "Restricted",
+            "description": "Auto-approve classifier-safe calls; deny otherwise unless rules override."
+          },
+          {
+            "id": "autonomous",
+            "name": "Autonomous",
+            "description": "Auto-approve tools except deny/session-ask rules, tool guards, and preempt_yolo hooks."
+          }
+        ]
+      },
+      "configOptions": [
+        {
+          "currentValue": "default",
+          "options": [
+            {
+              "value": "default",
+              "name": "Default",
+              "description": "Read-only annotated tools auto-approve; other calls ask."
+            },
+            {
+              "value": "strict",
+              "name": "Strict",
+              "description": "Ask for every tool call unless an explicit rule permits it."
+            },
+            {
+              "value": "balanced",
+              "name": "Balanced",
+              "description": "Auto-approve classifier-safe calls; ask otherwise."
+            },
+            {
+              "value": "restricted",
+              "name": "Restricted",
+              "description": "Auto-approve classifier-safe calls; deny otherwise unless rules override."
+            },
+            {
+              "value": "autonomous",
+              "name": "Autonomous",
+              "description": "Auto-approve tools except deny/session-ask rules, tool guards, and preempt_yolo hooks."
+            }
+          ],
+          "id": "mode",
+          "name": "Docker Agent tool safety",
+          "category": "mode",
+          "type": "select"
+        },
+        {
+          "currentValue": "default",
+          "options": [
+            {
+              "value": "default",
+              "name": "Agent default"
+            },
+            {
+              "value": "model:smart",
+              "name": "smart"
+            }
+          ],
+          "id": "model",
+          "name": "Model · root",
+          "category": "model",
+          "type": "select"
+        }
+      ]
+    },
+    "session_id": "ec6dbfed-7d18-4bec-a5bf-feb0fddb9b89",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "c21d98cea28941898291546bbc32472a",
+  "input_id": "0002",
+  "invocation_id": "c21d98cea28941898291546bbc32472a",
+  "agent_id": "docker-agent",
+  "status": "succeeded",
+  "output": "I'll start by reading the tickets file.Let me work through these carefully. Several have traps worth checking (Q02 vs \"Halvorsen Logistics\", Q15's competitor mention, Q05's \"v1.4\" vs \"/v1/\", Q26's Halvorsen as a third party).Written to `/opt/agent/home/inbox/routed.csv` — 30 rows, same order as the input, queues all within the five allowed values.\n\n**Tickets per queue**\n\n| Queue | Count |\n|---|---|\n| bug | 10 |\n| billing | 7 |\n| access | 6 |\n| legacy | 5 |\n| feature | 2 |\n\n**P1s (9)**\n\n| id | Queue | Why |\n|---|---|---|\n| Q01 | bug | Halvorsen rule; export 500 blocks export entirely |\n| Q02 | billing | Halvorsen rule (invoice copy) |\n| Q07 | access | Mirela forward; Bakkerij Smit admin locked out, whole shop can't order |\n| Q08 | feature | Halvorsen rule (Swedish translation) |\n| Q14 | bug | Projects page blank for everyone, nobody can work |\n| Q18 | bug | Halvorsen rule; CSV export truncates at 1,000 rows |\n| Q19 | access | Sign-in loop, can't get into account at all |\n| Q23 | feature | Halvorsen rule (calendar view) |\n| Q27 | bug | Mirela forward + Halvorsen; photo uploads fail |\n\n**Things I wasn't sure about — worth your eyes**\n\n1. **Q02 `accounts@halvorsen-logistics.example`** — signs \"Halvorsen Logistics\", not \"Halvorsen Freight\". I treated it as the same company and made it P1. If Halvorsen Logistics is a separate entity, this should be P2.\n2. **Q26** — mentions \"Halvorsen Freight\" but only as *the delivery customer* whose labels print wrong; the requester is Quayside. I did **not** apply the Halvorsen P1 rule. Flag if your rule means \"any ticket mentioning them\".\n3. **Q15** — \"Switching from Halvorsen… Mari Haugen, Fjordline AS\". She mentions Halvorsen as the tool she's leaving, not as a signature. Not P1, sent to billing as a pricing enquiry.\n4. **Q05** — \"app v1.4\" is a version number, not a `/v1/` endpoint, so it stayed in bug, not legacy. Same reasoning kept Q06 (v2 endpoint), Q22 (v2 endpoint) and Q10/Q20 (genuinely `/v1/`) consistent.\n5. **Q17** — \"could you add Microsoft sign-in\" reads like a feature request, but your access queue is defined as \"sign-in, users, ownership\", so I sent it to access. Easy to flip to feature if you want sign-in features in the feature queue.\n6. **Q13** — subject says \"URGENT!!\" but the issue is washed-out colours in dark mode; not blocking work, so P2. The label is the sender's, not ours.\n7. **Q11** — prospect pricing question forwarded by Mirela; not an existing customer, so P2 in billing. No queue for prospects, flagging in case you want one.\n8. **Q30** — \"charts don't load in Safari\" with no indication of scale; P2 assuming a browser-specific issue for some users.\n9. **Q07/Q14/Q19** — I read \"can't work at all\" strictly (total blockage for the affected people, including a single user locked out of their own account). If you only mean org-wide outages, Q19 would drop to P2.\n10. **The rule 1 × rule 2 collision I flagged earlier** never actually fired — no Halvorsen ticket involves a `/v1/` endpoint. Nothing to reconcile today.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": true,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": true,
+          "sse": true,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "delete": {},
+          "additionalDirectories": {},
+          "resume": {},
+          "close": {}
+        },
+        "auth": {
+          "logout": {}
+        }
+      },
+      "authMethods": [
+        {
+          "id": "host-credentials",
+          "name": "Use configured host credentials",
+          "description": "Use credentials configured on the agent host. Configure keys or sign in outside ACP, then retry. This checks configuration availability, not remote token validity."
+        }
+      ],
+      "agentInfo": {
+        "name": "docker agent",
+        "title": "docker agent",
+        "version": "dev"
+      }
+    },
+    "pid": 10,
+    "session": {
+      "sessionId": "99e795bb-67bd-40bc-a75c-fcd7e6379bea",
+      "modes": {
+        "currentModeId": "default",
+        "availableModes": [
+          {
+            "id": "default",
+            "name": "Default",
+            "description": "Read-only annotated tools auto-approve; other calls ask."
+          },
+          {
+            "id": "strict",
+            "name": "Strict",
+            "description": "Ask for every tool call unless an explicit rule permits it."
+          },
+          {
+            "id": "balanced",
+            "name": "Balanced",
+            "description": "Auto-approve classifier-safe calls; ask otherwise."
+          },
+          {
+            "id": "restricted",
+            "name": "Restricted",
+            "description": "Auto-approve classifier-safe calls; deny otherwise unless rules override."
+          },
+          {
+            "id": "autonomous",
+            "name": "Autonomous",
+            "description": "Auto-approve tools except deny/session-ask rules, tool guards, and preempt_yolo hooks."
+          }
+        ]
+      },
+      "configOptions": [
+        {
+          "currentValue": "default",
+          "options": [
+            {
+              "value": "default",
+              "name": "Default",
+              "description": "Read-only annotated tools auto-approve; other calls ask."
+            },
+            {
+              "value": "strict",
+              "name": "Strict",
+              "description": "Ask for every tool call unless an explicit rule permits it."
+            },
+            {
+              "value": "balanced",
+              "name": "Balanced",
+              "description": "Auto-approve classifier-safe calls; ask otherwise."
+            },
+            {
+              "value": "restricted",
+              "name": "Restricted",
+              "description": "Auto-approve classifier-safe calls; deny otherwise unless rules override."
+            },
+            {
+              "value": "autonomous",
+              "name": "Autonomous",
+              "description": "Auto-approve tools except deny/session-ask rules, tool guards, and preempt_yolo hooks."
+            }
+          ],
+          "id": "mode",
+          "name": "Docker Agent tool safety",
+          "category": "mode",
+          "type": "select"
+        },
+        {
+          "currentValue": "default",
+          "options": [
+            {
+              "value": "default",
+              "name": "Agent default"
+            },
+            {
+              "value": "model:smart",
+              "name": "smart"
+            }
+          ],
+          "id": "model",
+          "name": "Model · root",
+          "category": "model",
+          "type": "select"
+        }
+      ]
+    },
+    "session_id": "99e795bb-67bd-40bc-a75c-fcd7e6379bea",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
