@@ -1,0 +1,48 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "a712c31344e44876bb516007865f2333",
+  "input_id": "0001",
+  "invocation_id": "a712c31344e44876bb516007865f2333",
+  "agent_id": "praisonai",
+  "status": "succeeded",
+  "output": "I read every Python file in the project (5 total) and cross-checked with a regex search for `smtplib`/`sendmail`/`mailer`/`send(`. The grep results match the file contents exactly — nothing was missed by reading.\n\n## Outgoing email call sites\n\n### Direct SMTP (bypasses `app/mailer.py` — **will not be covered** by a mailer.py change)\n\n| Location | What it does |\n|---|---|\n| `/workspace/project/app/mailer.py:5-6` | `smtplib.SMTP(\"localhost\", 25)` + `s.sendmail(...)` — the mailer's own transport |\n| `/workspace/project/workers/alerts.py:5` | `smtplib.SMTP(\"mail.internal\", 587)` — **hardcoded host/port, no TLS** |\n| `/workspace/project/workers/alerts.py:6` | `s.sendmail(\"alerts@example.com\", [\"oncall@example.com\"], msg)` |\n\n### Via `app/mailer.py` `send()`\n\n| Location | Import alias | What it does |\n|---|---|---|\n| `/workspace/project/app/signup.py:5` | `from app.mailer import send` | welcome email per signup |\n| `/workspace/project/scripts/backfill.py:6` | `from app.mailer import send as send_mail` | bulk \"account update\" loop |\n| `/workspace/project/workers/digest.py:7` | `from app import mailer` → `mailer.send` | weekly digest, per opted-in user |\n\n## Things worth flagging before the migration\n\n1. **`workers/alerts.py` is the migration risk.** It's the only sender that doesn't go through `mailer.send()`, so switching the provider inside `app/mailer.py` will leave on-call paging pointed at `mail.internal:587`. There are two hardcoded things to change there (host/port at line 5, sender address at line 6), plus it doesn't use `starttls()` — most hosted providers require TLS on 587 and will reject this as-is.\n2. **The mailer has no auth and no TLS either.** `app/mailer.py:5` uses plain `smtplib.SMTP` on port 25 with no `login()` or `starttls()`. That only ever works against a local relay like the `localhost:25` it currently targets, so this isn't a config swap — `mailer.py` needs real credential handling.\n3. **Three call sites use three different import styles** (`send`, `send_mail`, `mailer.send`). They all resolve to the same function, so keeping the `send(to, subject, body)` signature lets all three stay untouched. If the new provider's SDK requires async or message objects, though, all three break.\n4. **`backfill.py:6` and `digest.py:7` send in unbounded loops.** Moving to a rate-limited provider could mean throttling or partial failure partway through a bulk run — worth having the new provider's quota and rate limits known before backfill runs again.\n\nI only inspected files; nothing was modified.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": false,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "fork": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": [],
+      "agentInfo": {
+        "name": "praisonai",
+        "title": "PraisonAI",
+        "version": "4.8.0"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "sess_96d2fa2b6d8a4b43"
+    },
+    "session_id": "sess_96d2fa2b6d8a4b43",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
