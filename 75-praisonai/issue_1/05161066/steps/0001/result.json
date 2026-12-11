@@ -1,0 +1,48 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "d8800eec6aa646c4874c025e218831bb",
+  "input_id": "0001",
+  "invocation_id": "d8800eec6aa646c4874c025e218831bb",
+  "agent_id": "praisonai",
+  "status": "succeeded",
+  "output": "# Impact list: `get_price(sku)` → `get_price(sku, currency)`\n\n**Total call sites: 5** (excluding `legacy/`, which I did not open or search per your instruction).\n\n| # | Location | How it calls | Currency available at that spot? |\n|---|----------|--------------|----------------------------------|\n| 1 | `shop/pricing.py:9` | direct: `get_price(s)` in `price_list()` | **No.** `price_list(skus)` has no currency concept and no default. Needs a decision: add a `currency` param to `price_list` too, or hardcode a default. |\n| 2 | `shop/cart.py:11` | **via alias** `unit_price` (imported `as` on line 2) | **Yes** — `self.currency` (defaults to `\"EUR\"` in `__init__`, line 6). Cleanest fix. |\n| 3 | `shop/cart.py:14` | direct, module-qualified: `pricing.get_price(...)` | **Yes** — inside `Cart.total()`, so `self.currency` is in scope. |\n| 4 | `shop/checkout.py:8` | direct: `get_price(sku)` | **Not directly, but easy.** The function has `user[\"currency\"]` and a `Cart(currency=user[\"currency\"])` already built on line 6. Note: line 7 `cart.add(sku)` doesn't pass currency either, but `Cart` holds it, so it's fine. |\n| 5 | `jobs/reprice.py:12` | **via indirection** — dispatched through the `HANDLERS` dict (`{\"price\": get_price}` on line 5) | **No.** `export(path, skus)` takes no currency; the call is `HANDLERS[\"price\"](sku)`. Needs a currency source added to `export`'s signature/CSV source. |\n\n## Test-double / callers caveat on #5\nBecause `HANDLERS` stores a *reference* to the function, changing the signature also changes the contract for whatever is registered there. If anything outside this repo registers into `HANDLERS`, or if tests populate it with a fake, those will need the new arg too. Worth a grep in your test suite.\n\n## Things I checked and ruled out\n- No `import *`, no `getattr(...)`, no `functools.partial`, no `**kwargs`-style dynamic dispatch anywhere in the project, so the alias (`unit_price`) and the dict entry are the only non-obvious references.\n- `shop/pricing.py:4` is the definition itself, not a call site.\n- `grep` does match lines in `legacy/old_cart.py` (3 hits: lines 5 and 9 calling it, line 1 importing it). I did not open that file — its filename and matching lines are all the tool surfaced. Since you're deleting it, it's out of scope, but be aware the code *will break* there the moment you change the signature, unless deletion lands first or you keep a default value.\n\n## Sizing notes\nOnly 2 of 5 sites (cart.py:11 and cart.py:14) are truly free. The other 3 (pricing.py:9, checkout.py:8, reprice.py:12) need a currency plumbed from somewhere, which means signature changes on 3 *additional* functions (`price_list`, `export`, and possibly `Cart.add` if you want per-call currency). If you want to keep the change small, making `currency` a keyword arg with a default (e.g. `currency=\"EUR\"`) keeps sites 1, 2, 4, and 5 compiling — though site 5 would then silently export in EUR, which may be a correctness bug rather than a convenience.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": false,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "fork": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": [],
+      "agentInfo": {
+        "name": "praisonai",
+        "title": "PraisonAI",
+        "version": "4.8.0"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "sess_1a214a1e204d4827"
+    },
+    "session_id": "sess_1a214a1e204d4827",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
