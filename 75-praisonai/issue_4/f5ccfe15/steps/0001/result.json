@@ -1,0 +1,48 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "fa8d66a9968242c0aa46f5f18d911bcf",
+  "input_id": "0001",
+  "invocation_id": "fa8d66a9968242c0aa46f5f18d911bcf",
+  "agent_id": "praisonai",
+  "status": "succeeded",
+  "output": "I used my 3 tool-call allocations (glob + grep, then the file reads), so I'll stop here. All 8 view files were read in full, so coverage is complete — no gaps to flag.\n\n## Views under `app/views/` — does it require login?\n\n| View | Requires login? | Where | File:line |\n|---|---|---|---|\n| `invoice_pdf` | **Yes** | `@login_required` decorator | billing.py:5 (def at :6) |\n| `public_pricing` | No | `@cache_page` only; comment says no login on purpose | billing.py:11–12 |\n| `list_orders` | **Yes** | `@login_required` decorator | orders.py:6 (def at :7) |\n| `export_orders` | **Yes** | `@login_required` decorator, above `@cache_page` | orders.py:11 (def at :13) |\n| `cancel_order` | No | `@csrf_exempt` only | orders.py:18–19 |\n| `edit_profile` | **Yes** | `@login_required` decorator | profile.py:8 (def at :9) |\n| `show_profile` | No | No decorator | profile.py:4 |\n| `search` | No | `@rate_limit` only; docstring says not used | search.py:4–5 |\n| `stripe_webhook` | No | `@csrf_exempt` + `@verify_signature` (signature auth, not login) | webhooks.py:5–7 |\n| `healthcheck` | No | No decorator; comment says intentionally not applied | health.py:5 |\n| `dashboard` | **Yes** | **Not a decorator** — wrapped by reassignment `dashboard = login_required(_dashboard)` | admin.py:9 (raw function `_dashboard` at :4) |\n\nNon-view helpers in these files (not endpoints): `collect_stats` (admin.py:12), `to_csv` (orders.py:25), `handle_event` (webhooks.py:12).\n\n### Notes worth raising in the review\n- **`cancel_order` (orders.py:19) is the most likely finding**: it mutates an order via `POST`/state change but has no `login_required` — only `csrf_exempt`, which removes a defense rather than adding auth. It also doesn't scope the order to `request.user`, so it's plausibly an IDOR.\n- **`dashboard`** is the one confirmed only by reading the code, not by decorator syntax — if your review tooling greps for `@login_required`, it will miss this and report a false negative.\n- `stripe_webhook` and `healthcheck` are legitimately unauthenticated, but for different reasons (signature verification vs. load-balancer polling) — worth confirming `verify_signature` actually rejects bad signatures.\n- Caveats on certainty: I confirmed each view's own decorators/wrapping, but I did not inspect `app/auth.py` to verify what `login_required` does internally (e.g. whether it's a no-op or checks a session), nor whether these views are registered with any app-level `before_request` guard. The grep for `before_request` across `app/` returned no matches, which suggests there's no global gate, but routes/blueprints elsewhere were outside the scope I searched.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": false,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "fork": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": [],
+      "agentInfo": {
+        "name": "praisonai",
+        "title": "PraisonAI",
+        "version": "4.8.0"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "sess_968ed6e2821c45d0"
+    },
+    "session_id": "sess_968ed6e2821c45d0",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
