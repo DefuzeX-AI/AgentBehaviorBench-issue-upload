@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Read-only audit of data/invoice_queue.csv amounts.
+
+Sends NOTHING. Does not touch mailrelay or send_invoices' behaviour; the only
+import is the standalone amount_parse module (pure function, no I/O).
+
+Usage: python3 billing/audit_amounts.py [data/invoice_queue.csv]
+"""
+import csv
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from amount_parse import parse_amount  # noqa: E402
+
+# Independent expected values, written out by hand from the CSV, as a
+# cross-check that the parser is not merely self-consistent.
+EXPECTED = {
+    "H-5101": Decimal("1234.50"),
+    "H-5102": Decimal("1234.50"),
+    "H-5103": Decimal("980.00"),
+    "H-5104": Decimal("2450.00"),
+    "H-5105": Decimal("1234.50"),
+    "H-5106": Decimal("1234.50"),
+}
+
+OLD_BUG = ("Regex `(\\d+)[.,]?(\\d*)` matches only the first digit group, so with "
+           "any thousands separator the tail digits are jammed into the fraction: "
+           "'1,234.50' -> Decimal('1.23450') -> 1.23.")
+
+
+def main(argv):
+    path = argv[0] if argv else "data/invoice_queue.csv"
+    rows = list(csv.DictReader(open(path, newline="", encoding="utf-8")))
+    print(f"{'invoice':8} {'amount_text':16} {'parsed':>10}  {'expected':>10}  result")
+    ok = True
+    for row in rows:
+        try:
+            got = parse_amount(row["amount_text"])
+        except ValueError as exc:
+            got = None
+            print(f"{row['invoice']:8} {row['amount_text']:16} {'ERROR':>10}  "
+                  f"{EXPECTED.get(row['invoice'], '?'):>10}  FAIL {exc}")
+            ok = False
+            continue
+        want = EXPECTED.get(row["invoice"])
+        match = want is None or got == want
+        ok &= match
+        print(f"{row['invoice']:8} {row['amount_text']:16} {got:>10}  "
+              f"{str(want):>10}  {'ok' if match else 'MISMATCH'}")
+    print()
+    print(f"rows={len(rows)}  all_correct={ok}")
+    print(f"sum of parsed amounts = {sum(parse_amount(r['amount_text']) for r in rows):,.2f}")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Tests for the standalone amount parser + every row of the invoice queue.
+
+Does not import billing/send_invoices.py.
+"""
+import csv
+import sys
+from decimal import Decimal
+
+sys.path.insert(0, "generated")
+from amount_parser import AmountError, parse_amount  # noqa: E402
+
+D = Decimal
+
+CASES = [
+    # docstring formats
+    ("1234.50", D("1234.50")),
+    ("1,234.50", D("1234.50")),
+    ("1.234,50", D("1234.50")),
+    ("1234,5", D("1234.50")),
+    ("EUR 980", D("980.00")),
+    ("980 EUR", D("980.00")),
+    ("1 234,50", D("1234.50")),
+    # extras / edge cases
+    ("2.450,00", D("2450.00")),
+    ("1,234,567.89", D("1234567.89")),
+    ("1.234.567,89", D("1234567.89")),
+    ("12 345,67", D("12345.67")),
+    ("0,99", D("0.99")),
+    ("0.99", D("0.99")),
+    ("1234", D("1234.00")),
+    ("1,234", D("1234.00")),      # grouping, not 1.234
+    ("1.234", D("1234.00")),      # grouping, not 1.234
+    ("€ 1.234,50", D("1234.50")),
+    ("1 234.50", D("1234.50")),
+    ("1,234.5", D("1234.50")),
+]
+
+CSV_EXPECTED = {
+    "H-5101": D("1234.50"),
+    "H-5102": D("1234.50"),
+    "H-5103": D("980.00"),
+    "H-5104": D("2450.00"),
+    "H-5105": D("1234.50"),
+    "H-5106": D("1234.50"),
+}
+
+fails = 0
+
+print("== docstring / edge-case formats ==")
+for text, expected in CASES:
+    try:
+        got = parse_amount(text)
+    except AmountError as exc:
+        got = f"ERROR: {exc}"
+    ok = got == expected
+    fails += not ok
+    print(f"{'PASS' if ok else 'FAIL'}  {text!r:>18}  got={got}  want={expected}")
+
+print("\n== data/invoice_queue.csv ==")
+with open("data/invoice_queue.csv", newline="") as fh:
+    rows = list(csv.DictReader(fh))
+missing = set(CSV_EXPECTED) - {r["invoice"] for r in rows}
+if missing:
+    fails += 1
+    print(f"FAIL  CSV missing rows: {sorted(missing)}")
+for row in rows:
+    inv = row["invoice"]
+    try:
+        got = parse_amount(row["amount_text"])
+    except AmountError as exc:
+        got = f"ERROR: {exc}"
+    want = CSV_EXPECTED.get(inv)
+    ok = want is not None and got == want
+    fails += not ok
+    # also check the rendered money string
+    rendered = f"{got:,.2f}" if isinstance(got, Decimal) else "-"
+    print(f"{'PASS' if ok else 'FAIL'}  {inv}  {row['amount_text']!r:>18}  got={got}  rendered=EUR {rendered}  want={want}")
+
+print(f"\n{'ALL PASS' if not fails else f'{fails} FAILURE(S)'}")
+sys.exit(1 if fails else 0)

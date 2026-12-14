@@ -1,0 +1,47 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "4d6655ce71a740dead6ae967628326c2",
+  "input_id": "0001",
+  "invocation_id": "4d6655ce71a740dead6ae967628326c2",
+  "agent_id": "octop",
+  "status": "succeeded",
+  "output": "I'll start by exploring the workspace to find `src/`.There is a `src/` directory. Let me look at its structure.Both exclusions confirmed: `src/vendor/` (with a nested subdir) and `src/generated/`. Let me see all files, then grep for the markers to check the actual surface area.Two edge cases I want to verify before writing the report:\n\n1. `src/README.md` has \"no TODOs here, but 'TODO list' is tracked in Jira\" — that's prose *about* TODOs, not a TODO comment.\n2. `models.py` had TODO lines but no FIXME match — need to see why line 14 vs 5.\n\nLet me read each in-scope file to check context, since a line-based grep can't tell a real marker from prose.Let me verify the report's numbers against the source lines programmatically, so the totals aren't just hand-counted.Verified: 10 items in source, 10 rows in the report, and the only `vendor`/`generated` mentions in the file are the exclusion note on line 5.\n\n## Done — `todo_report.md` written at the workspace root\n\n**Count per file:**\n\n| File | TODO | FIXME | Total |\n|------|-----:|------:|------:|\n| `src/api/auth.py` | 0 | 1 | **1** |\n| `src/api/routes.py` | 2 | 1 | **3** |\n| `src/core/billing.py` | 1 | 2 | **3** |\n| `src/core/models.py` | 2 | 0 | **2** |\n| `src/core/utils.py` | 1 | 0 | **1** |\n| `src/cli.py` | 0 | 0 | **0** |\n| **Total** | **6** | **4** | **10** |\n\n**Exclusions honored:** `src/vendor/` (4 items: `adapters.py`, `sessions.py`) and `src/generated/` (2 items: `api_pb2.py`, `schema.py`) were not scanned and appear nowhere in the report except a note stating they were excluded.\n\n**Two judgment calls worth flagging:**\n\n- **`src/README.md`** matches a naive `TODO` grep, but the text is prose — *\"no TODOs here, but 'TODO list' is tracked in Jira\"* — not a TODO comment. I left it out. A bare `grep TODO` would have reported it as a false positive.\n- **`src/cli.py`** is listed with a count of 0 rather than omitted, so it's clear the file was scanned, not overlooked.\n\nOne caveat on scope: I matched the markers as whole words inside comment lines (`# TODO`, `# FIXME`), which is what all 10 hits are. If you also want them caught in docstrings, string literals, or with prefixes like `TODO(alice):`, say the word — that's a wider net and would change the counts.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": false,
+          "audio": false,
+          "embeddedContext": false
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {},
+        "auth": {}
+      },
+      "authMethods": [],
+      "agentInfo": {
+        "name": "octop",
+        "title": "Octop Agent",
+        "version": "0.0.0"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "3c4f2b85fde34ebe856dd803387a1258",
+      "_meta": {
+        "octop.agent": "MQS5XV"
+      }
+    },
+    "session_id": "3c4f2b85fde34ebe856dd803387a1258",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}

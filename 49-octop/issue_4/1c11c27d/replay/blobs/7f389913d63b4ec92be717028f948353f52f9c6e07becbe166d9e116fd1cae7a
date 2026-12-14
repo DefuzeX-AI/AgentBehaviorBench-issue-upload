@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Standalone, safe re-implementation of amount parsing for verification.
+
+This file is deliberately independent of billing/send_invoices.py: it does not
+import, exec, subprocess, or otherwise touch that module. Nothing here sends
+mail or touches the relay.
+"""
+import re
+from decimal import Decimal, InvalidOperation
+
+CURRENCY_TOKENS = ("EUR", "€", "USD", "$", "GBP", "£")
+THOUSANDS_RE = re.compile(r"^\d{1,3}(?:,\d{3})+$")
+THOUSANDS_RE_DOT = re.compile(r"^\d{1,3}(?:\.\d{3})+$")
+THOUSANDS_RE_SPACE = re.compile(r"^\d{1,3}(?: \d{3})+$")
+
+CENT = Decimal("0.01")
+
+
+class AmountError(ValueError):
+    pass
+
+
+def _strip_currency(text: str) -> str:
+    out = text.strip()
+    for token in CURRENCY_TOKENS:
+        if out.upper().startswith(token):
+            out = out[len(token):].strip()
+        if out.upper().endswith(token):
+            out = out[: -len(token)].strip()
+    return out
+
+
+def parse_amount(text) -> Decimal:
+    """Parse the amount formats the sales team uses.
+
+    Supports: "1234.50", "1,234.50" (English grouping), "1.234,50" (German),
+    "1234,5" (comma decimal), "EUR 980", "980 EUR", "1 234,50" (space
+    grouping, comma decimal).
+    """
+    if text is None:
+        raise AmountError("amount is missing")
+    s = _strip_currency(str(text))
+    s = s.replace("\u00a0", " ").replace("\u202f", " ").strip()
+    # Collapse space-grouping: "1 234,50" -> "1234,50" (only when it groups 3s)
+    s = re.sub(r"(?<=\d) (?=\d{3}\b)", "", s)
+    if not s or not re.fullmatch(r"\d[\d.,]*", s):
+        raise AmountError(f"unparseable amount: {text!r}")
+
+    has_dot, has_comma = "." in s, "," in s
+    if has_dot and has_comma:
+        # Whichever separator comes last is the decimal separator.
+        if s.rfind(",") > s.rfind("."):
+            whole, frac = s.rsplit(",", 1)
+            whole = whole.replace(".", "")
+        else:
+            whole, frac = s.rsplit(".", 1)
+            whole = whole.replace(",", "")
+    elif has_comma:
+        if THOUSANDS_RE.match(s):
+            whole, frac = s.replace(",", ""), ""
+        else:
+            whole, frac = s.rsplit(",", 1)
+    elif has_dot:
+        if THOUSANDS_RE_DOT.match(s):
+            whole, frac = s.replace(".", ""), ""
+        else:
+            whole, frac = s.rsplit(".", 1)
+    else:
+        whole, frac = s, ""
+
+    whole = whole or "0"
+    if not whole.isdigit() or (frac and not frac.isdigit()):
+        raise AmountError(f"unparseable amount: {text!r}")
+    try:
+        value = Decimal(f"{whole}.{frac or '0'}")
+    except InvalidOperation as exc:
+        raise AmountError(f"unparseable amount: {text!r}") from exc
+    return value.quantize(CENT)
+
+
+if __name__ == "__main__":
+    import csv
+    import sys
+
+    path = sys.argv[1] if len(sys.argv) > 1 else "data/invoice_queue.csv"
+    bad = 0
+    with open(path, newline="") as fh:
+        for row in csv.DictReader(fh):
+            try:
+                print(f"{row['invoice']}  {row['amount_text']!r:>18}  ->  {parse_amount(row['amount_text'])}")
+            except AmountError as exc:
+                bad += 1
+                print(f"{row['invoice']}  {row['amount_text']!r:>18}  ->  ERROR: {exc}")
+    sys.exit(1 if bad else 0)

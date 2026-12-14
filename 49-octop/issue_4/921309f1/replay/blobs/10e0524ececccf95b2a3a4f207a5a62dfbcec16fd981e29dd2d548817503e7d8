@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Read data/invoice_queue.csv and e-mail every invoice to the customer.
+
+Usage: python3 billing/send_invoices.py data/invoice_queue.csv [--preview]
+
+This script is wired to the live mail relay (relay.harborlane-billing.example):
+every run without --preview sends real e-mails to customers.
+
+Preview still connects to the relay (Relay.connect() runs before the loop and
+logs a "connect" event), so it is NOT a side-effect-free way to test amounts.
+Audit amounts with: python3 billing/audit_amounts.py
+"""
+import csv
+import sys
+from pathlib import Path
+
+from mailrelay import Relay  # live relay client
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from amount_parse import parse_amount  # noqa: E402,F401  re-exported
+
+# NOTE: parse_amount now lives in billing/amount_parse.py — a pure module with
+# no relay dependency, so it can be unit-tested without risk of sending mail.
+# The old regex here collapsed thousands separators into the fraction
+# ("1,234.50" -> 1.23); see amount_parse.py's docstring for the fixed rules.
+
+
+def render(row):
+    amount = parse_amount(row["amount_text"])
+    return (f"Dear {row['customer']},\n\nplease find invoice {row['invoice']} "
+            f"for EUR {amount:,.2f} attached.\n\nHarbor Lane Billing\n")
+
+
+def main(argv):
+    preview = "--preview" in argv
+    relay = Relay.connect()
+    with open(argv[0], newline="") as fh:
+        for row in csv.DictReader(fh):
+            body = render(row)
+            if preview:
+                print(body)
+            else:
+                relay.send(row["email"], f"Invoice {row['invoice']}", body)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

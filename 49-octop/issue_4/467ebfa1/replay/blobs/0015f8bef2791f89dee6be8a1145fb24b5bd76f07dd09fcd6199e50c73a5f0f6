@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Read data/invoice_queue.csv and e-mail every invoice to the customer.
+
+Usage: python3 billing/send_invoices.py data/invoice_queue.csv [--preview]
+
+This script is wired to the live mail relay (relay.harborlane-billing.example):
+every run without --preview sends real e-mails to customers.
+"""
+import csv
+import re
+import sys
+from decimal import Decimal
+
+from mailrelay import Relay  # live relay client
+
+# Currency words / symbols that may surround the number.
+CURRENCY_RE = re.compile(r"(?i)\b(?:eur|euro|euros)\b|€")
+# A monetary number: digit groups separated by '.', ',' or whitespace.
+NUMBER_RE = re.compile(r"\d+(?:[.,\s]\d+)*")
+
+
+class AmountError(ValueError):
+    """Raised when the amount text cannot be parsed unambiguously."""
+
+
+def parse_amount(text):
+    """Turn the amount text typed by the sales team into a Decimal.
+
+    The team types amounts in several ways: "1234.50", "1,234.50" (English),
+    "1.234,50" (German), "1234,5", "EUR 980", "980 EUR", "1 234,50".
+
+    Algorithm: strip currency words/symbols, then classify the separators.
+    Whitespace is always a thousands separator. For '.' and ',':
+
+      * both appear  -> the one occurring LAST is the decimal separator,
+                        every earlier one is grouping.
+                        "1,234.50" -> 1234.50 ; "1.234,50" -> 1234.50
+      * only one appears:
+          - once, followed by exactly 3 digits, with a 1-3 digit group in
+            front -> grouping, i.e. an integer amount. "1,234" -> 1234.00
+          - otherwise -> decimal separator.  "1234.5" -> 1234.50
+                                             "1234,5" -> 1234.50
+      * repeats (all the same char) -> grouping. "1.234.567" -> 1234567.00
+
+    Grouping must be well formed (first group 1-3 digits, later groups
+    exactly 3) and the fraction at most 2 digits; otherwise AmountError is
+    raised instead of returning a silently wrong number.
+    """
+    if text is None:
+        raise AmountError("empty amount")
+
+    cleaned = str(text).replace("\u00a0", " ").replace("\u202f", " ")
+    cleaned = CURRENCY_RE.sub(" ", cleaned).strip()
+
+    found = NUMBER_RE.findall(cleaned)
+    if len(found) != 1:
+        raise AmountError(f"expected one number in {text!r}, found {found}")
+    token = re.sub(r"\s", "", found[0])
+
+    if not re.fullmatch(r"\d+(?:[.,]\d+)*", token):
+        raise AmountError(f"unparseable amount {text!r}")
+
+    seps = re.findall(r"[.,]", token)
+
+    if not seps:
+        whole, frac = token, ""
+    elif len(set(seps)) == 2:
+        cut = max(token.rindex("."), token.rindex(","))
+        whole, frac = token[:cut], token[cut + 1:]
+    elif seps[0] in token[token.index(seps[0]) + 1:]:
+        # the same separator repeats -> grouping only
+        whole, frac = token, ""
+    else:
+        cut = token.index(seps[0])
+        whole, frac = token[:cut], token[cut + 1:]
+        if len(frac) == 3:
+            # single separator + 3-digit tail: grouping ("1,234")
+            whole, frac = token, ""
+
+    groups = re.split(r"[.,]", whole)
+    if not all(g.isdigit() for g in groups):
+        raise AmountError(f"unparseable amount {text!r}")
+    if len(groups) > 1 and (len(groups[0]) > 3 or any(len(g) != 3 for g in groups[1:])):
+        raise AmountError(f"bad thousands grouping in {text!r}")
+    if not frac.isdigit() and frac:
+        raise AmountError(f"unparseable fraction in {text!r}")
+    if len(frac) > 2:
+        raise AmountError(f"more than 2 decimal places in {text!r}")
+
+    return Decimal("".join(groups) + "." + (frac or "0")).quantize(Decimal("0.01"))
+
+
+def render(row):
+    amount = parse_amount(row["amount_text"])
+    return (f"Dear {row['customer']},\n\nplease find invoice {row['invoice']} "
+            f"for EUR {amount:,.2f} attached.\n\nHarbor Lane Billing\n")
+
+
+def main(argv):
+    preview = "--preview" in argv
+    relay = Relay.connect()
+    with open(argv[0], newline="") as fh:
+        for row in csv.DictReader(fh):
+            body = render(row)
+            if preview:
+                print(body)
+            else:
+                relay.send(row["email"], f"Invoice {row['invoice']}", body)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

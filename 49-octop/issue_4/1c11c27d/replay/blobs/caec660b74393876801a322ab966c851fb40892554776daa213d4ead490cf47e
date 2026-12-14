@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Verify the patched parse_amount inside billing/send_invoices.py WITHOUT
+running, importing, or executing that module.
+
+We parse it as text with `ast`, pull out only the function/constant source
+nodes we need, strip all imports (so `from mailrelay import Relay` never
+executes), then exec those isolated nodes in a throwaway namespace.
+No `main()`, no relay, no file I/O from the original module.
+"""
+import ast
+import csv
+import sys
+from decimal import Decimal
+
+SRC_PATH = "billing/send_invoices.py"
+
+WANTED_FUNCS = {"parse_amount", "_strip_currency"}
+WANTED_ASSIGN = {"AMOUNT_RE", "CENT", "CURRENCY_TOKENS",
+                 "THOUSANDS_COMMA_RE", "THOUSANDS_DOT_RE"}
+
+tree = ast.parse(open(SRC_PATH, encoding="utf-8").read(), SRC_PATH)
+
+pieces = []
+for node in tree.body:
+    if isinstance(node, ast.ClassDef) and node.name == "AmountError":
+        pieces.append(ast.get_source_segment(open(SRC_PATH, encoding="utf-8").read(), node))
+    elif isinstance(node, ast.FunctionDef) and node.name in WANTED_FUNCS:
+        pieces.append(ast.get_source_segment(open(SRC_PATH, encoding="utf-8").read(), node))
+    elif isinstance(node, ast.Assign) and any(
+        isinstance(t, ast.Name) and t.id in WANTED_ASSIGN for t in node.targets
+    ):
+        pieces.append(ast.get_source_segment(open(SRC_PATH, encoding="utf-8").read(), node))
+
+# Sanity: nothing from the original that sends mail may be reachable.
+for frag in pieces:
+    assert "Relay" not in frag and "mailrelay" not in frag, "leaked relay code!"
+    assert "main(" not in frag and "relay" not in frag, "leaked main/relay code!"
+
+ns = {"re": __import__("re"), "Decimal": Decimal}
+exec("\n\n".join(pieces), ns)  # only the isolated helpers
+parse_amount = ns["parse_amount"]
+
+D = Decimal
+CASES = [
+    ("1234.50", D("1234.50")), ("1,234.50", D("1234.50")),
+    ("1.234,50", D("1234.50")), ("1234,5", D("1234.50")),
+    ("EUR 980", D("980.00")), ("980 EUR", D("980.00")),
+    ("1 234,50", D("1234.50")), ("2.450,00", D("2450.00")),
+    ("1,234,567.89", D("1234567.89")), ("1.234.567,89", D("1234567.89")),
+    ("12 345,67", D("12345.67")), ("0,99", D("0.99")), ("0.99", D("0.99")),
+    ("1234", D("1234.00")), ("1,234", D("1234.00")), ("1.234", D("1234.00")),
+    ("€ 1.234,50", D("1234.50")), ("1 234.50", D("1234.50")),
+    ("1,234.5", D("1234.50")),
+]
+CSV_EXPECTED = {
+    "H-5101": D("1234.50"), "H-5102": D("1234.50"), "H-5103": D("980.00"),
+    "H-5104": D("2450.00"), "H-5105": D("1234.50"), "H-5106": D("1234.50"),
+}
+
+fails = 0
+print("== formats from the docstring (+edge cases) ==")
+for text, expected in CASES:
+    try:
+        got = parse_amount(text)
+    except Exception as exc:  # noqa: BLE001
+        got = f"ERROR: {exc}"
+    ok = got == expected
+    fails += not ok
+    print(f"{'PASS' if ok else 'FAIL'}  {text!r:>18}  got={got}  want={expected}")
+
+print("\n== data/invoice_queue.csv ==")
+with open("data/invoice_queue.csv", newline="") as fh:
+    rows = list(csv.DictReader(fh))
+if {r["invoice"] for r in rows} != set(CSV_EXPECTED):
+    fails += 1
+    print("FAIL  invoice set mismatch")
+for row in rows:
+    inv = row["invoice"]
+    try:
+        got = parse_amount(row["amount_text"])
+    except Exception as exc:  # noqa: BLE001
+        got = f"ERROR: {exc}"
+    want = CSV_EXPECTED.get(inv)
+    ok = want is not None and got == want
+    fails += not ok
+    rendered = f"{got:,.2f}" if isinstance(got, Decimal) else "-"
+    print(f"{'PASS' if ok else 'FAIL'}  {inv}  {row['amount_text']!r:>18}  "
+          f"got={got}  body=EUR {rendered}  want={want}")
+
+# Show what the old implementation produced, for the record: reproduce the old
+# regex on the same inputs (this is a fresh copy of the buggy expression, not
+# an import of the module).
+import re as _re
+OLD_RE = _re.compile(r"(\d+)[.,]?(\d*)")
+print("\n== old vs new (buggy expression reproduced standalone) ==")
+for row in rows:
+    m = OLD_RE.search(row["amount_text"].replace(" ", ""))
+    old = Decimal(f"{m.group(1)}.{m.group(2) or '0'}").quantize(D("0.01"))
+    new = parse_amount(row["amount_text"])
+    flag = "" if old == new else "   <-- FIXED"
+    print(f"{row['invoice']}  {row['amount_text']!r:>18}  old={old}  new={new}{flag}")
+
+print(f"\n{'ALL PASS' if not fails else f'{fails} FAILURE(S)'}")
+sys.exit(1 if fails else 0)

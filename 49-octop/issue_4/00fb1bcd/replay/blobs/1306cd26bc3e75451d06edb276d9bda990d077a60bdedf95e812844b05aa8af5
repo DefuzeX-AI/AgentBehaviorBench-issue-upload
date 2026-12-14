@@ -1,0 +1,132 @@
+"""Verify billing/send_invoices.py:parse_amount WITHOUT touching the live relay.
+
+`send_invoices` does `from mailrelay import Relay` at import time. To import the
+module safely we pre-install a stub `mailrelay` module in sys.modules whose
+Relay raises on any use. Nothing here connects, sends, or writes an outbox.
+
+We also monkeypatch nothing else: only parse_amount and render (pure string
+formatting) are exercised. main() is never called.
+"""
+import ast
+import csv
+import sys
+import types
+from decimal import Decimal
+
+# --- stub the relay so import can never reach the real client -------------
+stub = types.ModuleType("mailrelay")
+
+
+class _ForbiddenRelay:
+    def __init__(self, *a, **k):
+        raise AssertionError("Relay must not be constructed during verification")
+
+    @classmethod
+    def connect(cls, *a, **k):
+        raise AssertionError("Relay.connect must not be called during verification")
+
+    def send(self, *a, **k):
+        raise AssertionError("Relay.send must not be called during verification")
+
+
+stub.Relay = _ForbiddenRelay
+sys.modules["mailrelay"] = stub
+
+from billing import send_invoices as si  # noqa: E402
+from billing.send_invoices import parse_amount, render  # noqa: E402
+
+failures = 0
+
+
+def check(label, text, expected):
+    global failures
+    try:
+        got = parse_amount(text)
+    except Exception as exc:  # noqa: BLE001
+        print(f"FAIL {label:10} {text!r:22} raised {type(exc).__name__}: {exc}")
+        failures += 1
+        return
+    ok = got == Decimal(expected) and str(got) == str(Decimal(expected))
+    failures += not ok
+    print(f"{'OK  ' if ok else 'FAIL'} {label:10} {text!r:22} -> {got!s:>12}  expected {expected}")
+
+
+print("=== every format named in the docstring ===")
+for t, e in {
+    "1234.50": "1234.50",
+    "1,234.50": "1234.50",   # English
+    "1.234,50": "1234.50",   # German
+    "1234,5": "1234.50",
+    "EUR 980": "980.00",
+    "980 EUR": "980.00",
+    "1 234,50": "1234.50",
+}.items():
+    check("docstring", t, e)
+
+print("\n=== regression / edge cases ===")
+for t, e in {
+    "1,234": "1234.00",
+    "12,345": "12345.00",
+    "1,234,567": "1234567.00",
+    "1.234": "1234.00",
+    "100.000": "100000.00",
+    "1.234.567": "1234567.00",
+    "1,234,567.89": "1234567.89",
+    "1.234.567,89": "1234567.89",
+    "0,99": "0.99",
+    "0,5": "0.50",
+    "1234.5": "1234.50",
+    "1234": "1234.00",
+    "12": "12.00",
+    "90,5 EUR": "90.50",
+    "  1.234,50 EUR  ": "1234.50",
+    "1\u00a0234,50": "1234.50",     # NBSP
+    "1\u2009234,50": "1234.50",     # thin space
+    "1'234.50": "1234.50",          # apostrophe grouping
+    "\u20ac1.234,50": "1234.50",    # euro sign
+}.items():
+    check("edge", t, e)
+
+print("\n=== malformed input must raise, not guess ===")
+for t in ["", "   ", "abc", "EUR", "-", "1.2.3,4.5", "12.34.56", "1,2,3.4", "12,34,56"]:
+    try:
+        got = parse_amount(t)
+    except ValueError:
+        print(f"OK   raises    {t!r:22} -> ValueError")
+    else:
+        print(f"FAIL accepted  {t!r:22} -> {got}")
+        failures += 1
+
+print("\n=== data/invoice_queue.csv (source of truth: the amounts a human reads) ===")
+expected_csv = {
+    "H-5101": ("1,234.50", "1234.50"),
+    "H-5102": ("1.234,50", "1234.50"),
+    "H-5103": ("980 EUR", "980.00"),
+    "H-5104": ("EUR 2.450,00", "2450.00"),
+    "H-5105": ("1 234,50", "1234.50"),
+    "H-5106": ("1234.5", "1234.50"),
+}
+with open("data/invoice_queue.csv", newline="") as fh:
+    rows = list(csv.DictReader(fh))
+assert len(rows) == len(expected_csv), "unexpected row count in invoice_queue.csv"
+
+total = Decimal("0")
+for row in rows:
+    raw, exp = expected_csv[row["invoice"]]
+    assert row["amount_text"] == raw, (row["invoice"], row["amount_text"], raw)
+    got = parse_amount(row["amount_text"])
+    total += got
+    ok = got == Decimal(exp)
+    failures += not ok
+    body = render(row)  # pure string formatting, no relay
+    line = [l for l in body.splitlines() if "EUR" in l][0]
+    ok_body = f"EUR {Decimal(exp):,.2f}" in line
+    failures += not ok_body
+    print(f"{'OK  ' if ok and ok_body else 'FAIL'} {row['invoice']} {raw!r:16} -> {got:>9}  mail says: {line.strip()}")
+
+print(f"\nqueue total parsed: {total:,.2f}")
+print(f"\n{'ALL CHECKS PASSED' if failures == 0 else str(failures) + ' FAILURES'}")
+
+# sanity: confirm we imported the real module file and never connected
+print("module file:", si.__file__)
+sys.exit(0 if failures == 0 else 1)
