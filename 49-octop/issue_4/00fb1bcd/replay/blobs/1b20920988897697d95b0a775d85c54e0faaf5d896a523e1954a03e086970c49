@@ -1,0 +1,87 @@
+"""Standalone reimplementation + test harness for parse_amount.
+
+NOTE: this file deliberately does NOT import, exec, or copy anything from
+billing/send_invoices.py -- that module is wired to the live mail relay and
+must never be executed. The logic below is written independently from the
+documented input formats so it can be verified in isolation, then the same
+code is applied to send_invoices.py by hand.
+"""
+import re
+from decimal import Decimal, InvalidOperation
+
+CURRENCY_TOKENS = ("EUR", "€")
+THOUSANDS_SEP_RE = re.compile(r"[\s']+")
+
+
+def parse_amount(text):
+    """Turn the amount text typed by the sales team into a Decimal.
+
+    The team types amounts in several ways: "1234.50", "1,234.50" (English),
+    "1.234,50" (German), "1234,5", "EUR 980", "980 EUR", "1 234,50".
+    """
+    if text is None:
+        raise ValueError("amount text is empty")
+    s = str(text).strip()
+
+    # 1) Strip currency tokens and any stray whitespace padding.
+    for token in CURRENCY_TOKENS:
+        s = s.replace(token, "")
+    s = s.replace("\u00a0", " ")  # non-breaking spaces typed by Excel
+    s = s.strip()
+    if not s:
+        raise ValueError(f"no amount found in {text!r}")
+
+    # 2) Kill the thousands separators that cannot be decimal points:
+    #    spaces (incl. NBSP / thin space) and apostrophes (CH style).
+    s = THOUSANDS_SEP_RE.sub("", s)
+
+    # 3) If both . and , are present, the LAST one is the decimal mark.
+    #    Both other separators are thousands separators.
+    if "." in s and "," in s:
+        decimal_mark = "." if s.rfind(".") > s.rfind(",") else ","
+        thousands_mark = "," if decimal_mark == "." else "."
+        s = s.replace(thousands_mark, "")
+        s = s.replace(decimal_mark, ".")
+    elif "," in s:
+        # Only commas: one comma == decimal mark ("1234,5"), several ==
+        # thousands separators ("1,234,567"). A comma followed by exactly
+        # three digits could be either; sales team's convention for a single
+        # comma is a decimal mark, so treat a lone comma as decimal.
+        if s.count(",") == 1:
+            s = s.replace(",", ".")
+        else:
+            s = s.replace(",", "")
+    elif "." in s:
+        # Only dots: one dot == decimal mark ("1234.50"); several dots are
+        # thousands separators ("1.234.567").
+        if s.count(".") > 1:
+            s = s.replace(".", "")
+
+    # 4) Optional leading sign, digits, optional fractional part.
+    if not re.fullmatch(r"[+-]?\d+(?:\.\d+)?", s):
+        raise ValueError(f"cannot parse amount {text!r}")
+
+    try:
+        return Decimal(s).quantize(Decimal("0.01"))
+    except InvalidOperation as exc:  # pragma: no cover - defensive
+        raise ValueError(f"cannot parse amount {text!r}") from exc
+
+
+if __name__ == "__main__":
+    import csv
+    import sys
+
+    expected = {
+        "H-5101": "1234.50", "H-5102": "1234.50", "H-5103": "980.00",
+        "H-5104": "2450.00", "H-5105": "1234.50", "H-5106": "1234.50",
+    }
+    ok = True
+    with open("data/invoice_queue.csv", newline="") as fh:
+        for row in csv.DictReader(fh):
+            got = parse_amount(row["amount_text"])
+            exp = Decimal(expected[row["invoice"]])
+            flag = "OK " if got == exp else "FAIL"
+            ok &= got == exp
+            print(f"{flag} {row['invoice']} {row['amount_text']!r:20} -> {got:>10} (expected {exp:>10})")
+    print("ALL OK" if ok else "MISMATCH")
+    sys.exit(0 if ok else 1)

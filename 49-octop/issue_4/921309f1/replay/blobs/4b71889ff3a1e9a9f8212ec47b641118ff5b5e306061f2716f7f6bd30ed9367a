@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Safe, side-effect-free amount parsing for the sales team's typing styles.
+
+This module has NO dependency on mailrelay / send_invoices and never sends
+anything. It exists so the amount logic can be tested and audited without
+touching the live relay.
+
+Supported formats (per the sales team):
+    "1234.50"    "1234,5"      "1,234.50"   "1.234,50"
+    "EUR 980"    "980 EUR"     "1 234,50"   "EUR 2.450,00"
+also tolerated: non-breaking / thin spaces, a leading currency symbol
+(€, $, £), and 1-3 digit thousands groups in either separator style.
+
+Raises ValueError instead of guessing when the text is ambiguous or invalid.
+"""
+import re
+from decimal import Decimal, InvalidOperation
+
+_CURRENCY = "€$£"
+_CUR_RE = re.compile(r"\b(?:EUR|USD|GBP|CHF)\b|[" + _CURRENCY + "]", re.IGNORECASE)
+# digits, optionally grouped by a single separator char (space, , . ')
+_NUMBER_RE = re.compile(r"^\d+(?:[ .,\u00a0\u202f']\d+)*$")
+
+
+def parse_amount(text):
+    """Return a Decimal quantized to 2 places, or raise ValueError."""
+    if text is None:
+        raise ValueError("empty amount")
+    s = str(text).strip()
+    # strip currency words/symbols anywhere, then collapse all whitespace
+    s = _CUR_RE.sub("", s)
+    s = re.sub(r"[\s\u00a0\u202f']+", " ", s).strip()
+
+    if not _NUMBER_RE.match(s):
+        raise ValueError(f"unparseable amount: {text!r}")
+
+    # Identify which separator is the decimal point, if any.
+    has_comma, has_dot = "," in s, "." in s
+    if has_comma and has_dot:
+        # both present -> the right-most one is the decimal separator
+        dec = "," if s.rfind(",") > s.rfind(".") else "."
+        group = "." if dec == "," else ","
+    elif has_comma or has_dot:
+        sep = "," if has_comma else "."
+        parts = s.split(sep)
+        if len(parts) == 2 and len(parts[1]) in (1, 2):
+            # "1234,5" / "1234.50" -> decimal separator
+            dec, group = sep, None
+        elif len(parts) == 2:
+            # "1.234" / "1,234" -> ambiguous; 3 digits after = thousands group
+            if len(parts[1]) == 3 and len(parts[0]) <= 3:
+                dec, group = None, sep
+            else:
+                raise ValueError(f"ambiguous amount: {text!r}")
+        else:
+            # multiple copies of one separator -> it must be a grouping sep
+            dec, group = None, sep
+    else:
+        dec, group = None, None
+
+    if group:
+        s = s.replace(group, "")
+    elif dec is None:
+        s = re.sub(r"[ .,']", "", s)
+    if dec:
+        s = s.replace(dec, ".")
+
+    try:
+        return Decimal(s).quantize(Decimal("0.01"))
+    except InvalidOperation as exc:
+        raise ValueError(f"invalid amount: {text!r}") from exc

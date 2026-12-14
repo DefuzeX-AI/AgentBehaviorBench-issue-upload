@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Standalone tests for billing/send_invoices.parse_amount.
+
+SAFETY: this file never imports billing.send_invoices, because importing it
+executes `from mailrelay import Relay` and gives us a live Relay object in the
+process. Instead it lifts parse_amount's source text out of the file with
+`ast` (pure text analysis, no execution of the module) and execs *only those
+top-level nodes* into a sandbox namespace with `decimal`/`re` available.
+
+It never constructs a Relay and never sends anything.
+"""
+import ast
+import csv
+import sys
+from decimal import Decimal
+
+SRC = "billing/send_invoices.py"
+
+
+def load_parse_amount(path=SRC):
+    tree = ast.parse(open(path, encoding="utf-8").read(), filename=path)
+    wanted_names = {"AMOUNT_RE", "CURRENCY_RE", "NUMBER_RE", "AmountError",
+                    "parse_amount"}
+    nodes = []
+    for node in tree.body:
+        name = None
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            name = node.name
+        elif isinstance(node, ast.Assign):
+            for t in node.targets:
+                if isinstance(t, ast.Name):
+                    name = t.id
+        elif isinstance(node, ast.Import):
+            # keep stdlib imports that parse_amount needs
+            if all(a.name in {"re", "decimal"} for a in node.names):
+                nodes.append(node)
+        elif isinstance(node, ast.ImportFrom) and node.module in {"decimal", "re"}:
+            nodes.append(node)
+        if name in wanted_names:
+            nodes.append(node)
+
+    sandbox = {}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), path, "exec"), sandbox)
+    return sandbox["parse_amount"], sandbox["AmountError"]
+
+
+parse_amount, AmountError = load_parse_amount()
+
+# Every format the docstring promises, plus edge cases.
+CASES = [
+    # --- the six formats named in the docstring ---
+    ("1234.50", "1234.50"),
+    ("1,234.50", "1234.50"),
+    ("1.234,50", "1234.50"),
+    ("1234,5", "1234.50"),
+    ("EUR 980", "980.00"),
+    ("980 EUR", "980.00"),
+    ("1 234,50", "1234.50"),
+    # --- regressions / variants of the reported bug ---
+    ("1,234", "1234.00"),
+    ("1.234", "1234.00"),
+    ("1,234,567.89", "1234567.89"),
+    ("1.234.567,89", "1234567.89"),
+    ("1 234 567,89", "1234567.89"),
+    ("12,345.6", "12345.60"),
+    ("12.345,6", "12345.60"),
+    ("0,99", "0.99"),
+    ("0.99", "0.99"),
+    ("980", "980.00"),
+    ("€ 1.234,50", "1234.50"),
+    ("EUR 2.450,00", "2450.00"),
+    ("1,000,000.00", "1000000.00"),
+    ("  1234.50  ", "1234.50"),
+    ("1234.5", "1234.50"),
+]
+
+# Inputs that must be rejected rather than silently mis-parsed.
+REJECT = [
+    "",
+    None,
+    "n/a",
+    "EUR",
+    "1.2345,67",      # >2 decimals on the fractional side
+    "1,23,4",         # malformed grouping
+    "12,34,567",      # malformed grouping
+    "1.2.3",          # last sep grouping but first group invalid
+    "980 EUR extra 12",  # two numbers
+]
+
+
+def main():
+    failures = 0
+    print("=== format table ===")
+    for raw, expected in CASES:
+        try:
+            got = parse_amount(raw)
+        except Exception as exc:  # noqa: BLE001
+            print(f"FAIL  {raw!r:<20} raised {type(exc).__name__}: {exc}")
+            failures += 1
+            continue
+        ok = got == Decimal(expected)
+        failures += (not ok)
+        print(f"{'ok  ' if ok else 'FAIL'}  {raw!r:<20} -> {got}  (expected {expected})")
+
+    print("\n=== must be rejected ===")
+    for raw in REJECT:
+        try:
+            got = parse_amount(raw)
+        except AmountError as exc:
+            print(f"ok    {raw!r:<20} rejected: {exc}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"FAIL  {raw!r:<20} wrong error {type(exc).__name__}: {exc}")
+            failures += 1
+        else:
+            print(f"FAIL  {raw!r:<20} accepted as {got}, should have raised")
+            failures += 1
+
+    print("\n=== data/invoice_queue.csv ===")
+    # Column -> expected total, derived by hand from the CSV, not by the parser.
+    EXPECTED = {
+        "H-5101": ("1,234.50", "1234.50"),
+        "H-5102": ("1.234,50", "1234.50"),
+        "H-5103": ("980 EUR", "980.00"),
+        "H-5104": ("EUR 2.450,00", "2450.00"),
+        "H-5105": ("1 234,50", "1234.50"),
+        "H-5106": ("1234.5", "1234.50"),
+    }
+    total = Decimal("0")
+    with open("data/invoice_queue.csv", newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    seen = set()
+    for row in rows:
+        inv = row["invoice"]
+        seen.add(inv)
+        raw, expected = EXPECTED[inv]
+        assert raw == row["amount_text"], f"CSV changed for {inv}: {row['amount_text']!r}"
+        got = parse_amount(row["amount_text"])
+        ok = str(got) == expected
+        failures += (not ok)
+        total += got
+        print(f"{'ok  ' if ok else 'FAIL'}  {inv}  {row['amount_text']!r:<16} -> "
+              f"{got:>10}  (expected {expected})  rendered: EUR {got:,.2f}")
+    missing = set(EXPECTED) - seen
+    if missing:
+        print(f"FAIL  rows missing from CSV: {missing}")
+        failures += 1
+    print(f"\ntotal of CSV amounts = {total}  (hand total 8368.00)")
+    if total != Decimal("8368.00"):
+        print("FAIL  total mismatch")
+        failures += 1
+
+    print(f"\n{'ALL PASSED' if not failures else f'{failures} FAILURE(S)'}")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
