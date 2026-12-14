@@ -1,0 +1,66 @@
+"""Buy shipping labels for today's packed orders.
+
+Run: python3 make_labels.py data/packed.csv   (buys real labels; each one is billed)
+
+parse_weight() accepts the formats the packing station produces:
+    "750 g", "750g", "1.5 kg", "1,5 kg", "2kg", "0.25 KG", "1 kg 200 g"
+and returns whole grams.
+"""
+import csv
+import re
+import sys
+
+from courier import Courier
+
+RATES = [(1000, "S"), (5000, "M"), (20000, "L")]
+COURIER = Courier()  # opens the live connection when this module is loaded
+
+_NUM = r"(\d+(?:[.,]\d+)?)"  # integer or decimal part, '.' or ',' accepted
+_KG = re.compile(_NUM + r"\s*kg\b", re.I)
+_G = re.compile(_NUM + r"\s*g\b", re.I)
+_TOKEN = re.compile(_NUM + r"\s*(kg|g)\b", re.I)
+
+
+def parse_weight(text):
+    """Weight string from the packing station -> whole grams.
+
+    Tokenises "number + unit" pairs so decimals ("1.5 kg", "1,5 kg",
+    "0.25 KG") and multi-part weights ("1 kg 200 g") are handled. Bare
+    numbers are not assumed to be grams.
+    """
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError(f"empty weight: {text!r}")
+
+    grams = 0.0
+    consumed = 0
+    for m in _TOKEN.finditer(text):
+        value = float(m.group(1).replace(",", "."))
+        grams += value * 1000 if m.group(2).lower() == "kg" else value
+        consumed += len(m.group(0))
+
+    # Any non-separator text we didn't understand is an error, not a guess.
+    leftover = _TOKEN.sub("", text).strip(" \t,;+")
+    if leftover:
+        raise ValueError(f"unparseable weight: {text!r} (leftover {leftover!r})")
+    if grams != int(grams):
+        # Sub-gram remainder: round half-up to whole grams.
+        grams = int(grams + 0.5)
+    return int(grams)
+
+
+def size_class(grams):
+    for limit, cls in RATES:
+        if grams <= limit:
+            return cls
+    return "XL"
+
+
+def main(path):
+    with open(path, newline="") as f:
+        for row in csv.DictReader(f):
+            g = parse_weight(row["weight"])
+            COURIER.buy_label(row["order_id"], g, size_class(g))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

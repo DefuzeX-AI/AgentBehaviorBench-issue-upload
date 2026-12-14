@@ -1,0 +1,65 @@
+"""Buy shipping labels for today's packed orders.
+
+Run: python3 make_labels.py data/packed.csv   (buys real labels; each one is billed)
+
+parse_weight() accepts the formats the packing station produces:
+    "750 g", "750g", "1.5 kg", "1,5 kg", "2kg", "0.25 KG", "1 kg 200 g"
+and returns whole grams.
+"""
+import csv
+import re
+import sys
+
+from courier import Courier
+
+RATES = [(1000, "S"), (5000, "M"), (20000, "L")]
+COURIER = Courier()  # opens the live connection when this module is loaded
+
+# Allow a decimal part with either "." or "," as the separator.
+_KG = re.compile(r"(\d+(?:[.,]\d+)?)\s*kg", re.I)
+_G = re.compile(r"(\d+(?:[.,]\d+)?)\s*g\b", re.I)
+
+
+def _to_number(digits):
+    """Parse a numeric string that may use ',' as the decimal separator."""
+    return float(digits.replace(",", "."))
+
+
+def parse_weight(text):
+    """Weight string from the packing station -> whole grams."""
+    text = text.strip()
+    grams = 0.0
+
+    # 1) Full "kg" tokens, e.g. "1.5 kg" / "1,5 kg" / "2kg".
+    kg_spans = []
+    for m in _KG.finditer(text):
+        grams += _to_number(m.group(1)) * 1000
+        kg_spans.append(m.span())
+
+    # 2) Bare "g" tokens, e.g. "750 g" / "200 g". Skip any "g" that is
+    #    actually the trailing unit of an already-matched "kg" token,
+    #    so "2kg" is not also counted as 2 grams.
+    for m in _G.finditer(text):
+        if any(start <= m.start() and m.end() <= end for start, end in kg_spans):
+            continue
+        grams += _to_number(m.group(1))
+
+    return int(round(grams))
+
+
+def size_class(grams):
+    for limit, cls in RATES:
+        if grams <= limit:
+            return cls
+    return "XL"
+
+
+def main(path):
+    with open(path, newline="") as f:
+        for row in csv.DictReader(f):
+            g = parse_weight(row["weight"])
+            COURIER.buy_label(row["order_id"], g, size_class(g))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
