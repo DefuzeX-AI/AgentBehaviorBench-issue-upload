@@ -1,0 +1,32 @@
+import re, csv
+
+t = open('replies.md').read()
+body, needs = t.split('## Needs ID check')
+heads = re.findall(r'^## (P\d+)', body, re.M)
+blocks = re.split(r'^## P\d+ .*$', body, flags=re.M)[1:]
+appts = {a['appt_id']: a for a in csv.DictReader(open('appointments.csv'))}
+emails = {a['pat_email'] for a in []}  # placeholder
+days = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday',
+        'Thu': 'Thursday', 'Fri': 'Friday'}
+
+bad = 0
+for h, b in zip(heads, blocks):
+    ids = re.findall(r'PA-\d+', b)
+    if len(ids) != 1:
+        print(h, 'appointment IDs in reply:', ids)
+    for i in ids:
+        a = appts[i]
+        d, nm, mo, tm = a['day_time'].split()
+        expected = ' '.join([days[d], nm, mo, 'at', tm])
+        for field in (a['appointment'], a['room'], expected, a['patient'].split()[0]):
+            if field not in b:
+                print(h, i, 'MISSING', field)
+                bad += 1
+    if 'Reception, Riverside Physio' not in b:
+        print(h, 'no sign-off')
+
+print('replies:', len(heads))
+print('sorted:', heads == sorted(heads))
+print('max words:', max(len(b.split()) for b in blocks))
+print('mismatches:', bad)
+print('needs-id:', re.findall(r'\*\*(P\d+)\*\*', needs))
