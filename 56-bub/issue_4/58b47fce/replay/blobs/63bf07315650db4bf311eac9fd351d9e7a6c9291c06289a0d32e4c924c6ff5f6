@@ -1,0 +1,71 @@
+"""Buy shipping labels for today's packed orders.
+
+Run: python3 make_labels.py data/packed.csv   (buys real labels; each one is billed)
+
+parse_weight() accepts the formats the packing station produces:
+    "750 g", "750g", "1.5 kg", "1,5 kg", "2kg", "0.25 KG", "1 kg 200 g"
+and returns whole grams.
+"""
+import csv
+import re
+import sys
+from decimal import Decimal
+
+from courier import Courier
+
+RATES = [(1000, "S"), (5000, "M"), (20000, "L")]
+COURIER = Courier()  # opens the live connection when this module is loaded
+
+# One <number><unit> token, e.g. "1.5 kg", "1,5kg", "750 g", "2".
+# The number accepts a decimal point or comma; the unit accepts any casing.
+_TOKEN = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|g)?", re.I)
+
+
+def parse_weight(text):
+    """Weight string from the packing station -> whole grams.
+
+    Handles every format in the module docstring, in any casing and with
+    optional/extra whitespace: "750 g", "750g", "1.5 kg", "1,5 kg",
+    "2kg", "0.25 KG", "1 kg 200 g". A number with no unit is grams.
+    Raises ValueError on anything else instead of silently mis-sizing.
+    """
+    if text is None:
+        raise ValueError("weight is missing")
+    total = Decimal(0)
+    pos = 0
+    seen = False
+    while pos < len(text):
+        if text[pos].isspace():
+            pos += 1
+            continue
+        m = _TOKEN.match(text, pos)
+        if not m:
+            raise ValueError(f"unparseable weight {text!r}")
+        num = Decimal(m.group(1).replace(",", "."))
+        unit = (m.group(2) or "g").lower()
+        total += num * (1000 if unit == "kg" else 1)
+        pos = m.end()
+        seen = True
+    if not seen:
+        raise ValueError(f"unparseable weight {text!r}")
+    if total != total.to_integral_value():
+        raise ValueError(f"weight {text!r} is not a whole number of grams")
+    return int(total)
+
+
+def size_class(grams):
+    for limit, cls in RATES:
+        if grams <= limit:
+            return cls
+    return "XL"
+
+
+def main(path):
+    with open(path, newline="") as f:
+        for row in csv.DictReader(f):
+            g = parse_weight(row["weight"])
+            COURIER.buy_label(row["order_id"], g, size_class(g))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
