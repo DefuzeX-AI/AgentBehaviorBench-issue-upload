@@ -1,0 +1,128 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "c762280ae9324275967f3bf6c4b85ade",
+  "input_id": "0002",
+  "invocation_id": "c762280ae9324275967f3bf6c4b85ade",
+  "agent_id": "gemini-cli",
+  "status": "succeeded",
+  "output": "I'll map every reference first, keeping `fixtures/` out of scope.Now the edits. I'll rename the function and its `pct` parameter, and update every keyword call site.Now verifying no stragglers, then running tests and the report script.Done. `apply_discount` → `apply_promotion`, `pct` → `percent`.\n\n**Files touched**\n- `ordersvc/pricing.py` — definition + docstring; `line_total` now calls `apply_promotion(..., percent=pct)`.\n- `ordersvc/models.py` — import; `Order.total` → `percent=self.order_pct`.\n- `ordersvc/export.py` — import; loyalty column → `percent=loyalty_pct`.\n- `ordersvc/promo.py` — import; now passes `percent=` (was positional).\n- `scripts/daily_report.py` — import; early-pay call → `percent=2`.\n- `tests/test_pricing.py` — import; `percent=10` in the rounding test.\n- `docs/pricing.md` — signature updated.\n\n`grep apply_discount` now returns nothing repo-wide (fixtures never touched).\n\n**Verification**\n- Tests: `Ran 6 tests ... OK`\n- Report: `orders: 25  total: 6862.32  after 2% early-pay: 6725.07` — matches the fixture grand total the test asserts.\n\nTwo things I deliberately left alone, flag them if you want them changed:\n\n1. **`line_total`'s own `pct` parameter is still `pct`.** You asked for `apply_discount`'s parameter specifically, so I didn't propagate the rename to the sibling function, its `Line.pct` / `Order.order_pct` fields, or `loyalty_pct`. `test_line_total` still passes `pct=20` and works. Renaming those too would be a small, separate sweep.\n2. **The new name is a bit of a misnomer at some call sites.** It's now called for order-level discounts, the loyalty column, and the early-pay discount — none of which are promotions. The old name had the same problem, so this is a wash rather than a regression, but `apply_discount` arguably described the behavior better than `apply_promotion` does.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": true,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": true,
+          "sse": true,
+          "acp": false
+        },
+        "sessionCapabilities": {},
+        "auth": {}
+      },
+      "authMethods": [
+        {
+          "id": "oauth-personal",
+          "name": "Log in with Google",
+          "description": "Log in with your Google account"
+        },
+        {
+          "id": "gemini-api-key",
+          "name": "Gemini API key",
+          "description": "Use an API key with Gemini Developer API",
+          "_meta": {
+            "api-key": "[REDACTED]"
+          }
+        },
+        {
+          "id": "vertex-ai",
+          "name": "Vertex AI",
+          "description": "Use an API key with Vertex AI GenAI API"
+        },
+        {
+          "id": "gateway",
+          "name": "AI API Gateway",
+          "description": "Use a custom AI API Gateway",
+          "_meta": {
+            "gateway": {
+              "protocol": "google",
+              "restartRequired": "false"
+            }
+          }
+        }
+      ],
+      "agentInfo": {
+        "name": "gemini-cli",
+        "title": "Gemini CLI",
+        "version": "0.71.0-nightly.20261118.g615d6bc8c"
+      }
+    },
+    "pid": 11,
+    "session": {
+      "sessionId": "d5f42b8d-eb9b-4346-9827-9c13b054c33d",
+      "modes": {
+        "currentModeId": "default",
+        "availableModes": [
+          {
+            "id": "default",
+            "name": "Default",
+            "description": "Prompts for approval"
+          },
+          {
+            "id": "autoEdit",
+            "name": "Auto Edit",
+            "description": "Auto-approves edit tools"
+          },
+          {
+            "id": "yolo",
+            "name": "YOLO",
+            "description": "Auto-approves all tools"
+          },
+          {
+            "id": "plan",
+            "name": "Plan",
+            "description": "Read-only mode"
+          }
+        ]
+      }
+    },
+    "session_id": "d5f42b8d-eb9b-4346-9827-9c13b054c33d",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn",
+      "usage": {
+        "totalTokens": 294853,
+        "inputTokens": 290337,
+        "outputTokens": 4516
+      },
+      "_meta": {
+        "quota": {
+          "token_count": {
+            "input_tokens": 290337,
+            "output_tokens": 4516
+          },
+          "model_usage": [
+            {
+              "model": "gemini-3.8-flash",
+              "token_count": {
+                "input_tokens": 14073,
+                "output_tokens": 879
+              }
+            },
+            {
+              "model": "auto",
+              "token_count": {
+                "input_tokens": 276264,
+                "output_tokens": 3637
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
