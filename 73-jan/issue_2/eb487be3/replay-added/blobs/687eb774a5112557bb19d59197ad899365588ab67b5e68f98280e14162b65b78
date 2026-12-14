@@ -1,0 +1,105 @@
+"""Tests for parse_amount in send_reminders.py.
+
+Runs the real function against data/invoices.csv without importing the module
+(importing it opens the live mail relay). The function's source is extracted
+with AST and compiled in an isolated namespace, and the regex is rebuilt from
+the assignment's source text, so nothing else in the file (and no network
+code) is ever executed.
+
+Usage: python3 tools/test_parse_amount.py
+"""
+import ast
+import csv
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE / "send_reminders.py"
+DATA = HERE.parent / "data" / "invoices.csv"
+
+
+def load_parse_amount():
+    tree = ast.parse(SOURCE.read_text(), filename=str(SOURCE))
+
+    namespace = {"re": re, "int": int, "sub": re.sub}
+    found_func = found_re = False
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            getattr(t, "id", None) == "AMOUNT_RE" for t in node.targets
+        ):
+            # Only the literal re.compile(...) expression is evaluated.
+            namespace["AMOUNT_RE"] = eval(
+                compile(ast.Expression(node.value), "<amount_re>", "eval"),
+                {"re": re},
+            )
+            found_re = True
+        elif isinstance(node, ast.FunctionDef) and node.name == "parse_amount":
+            exec(compile(ast.Module([node], []), str(SOURCE), "exec"), namespace)
+            found_func = True
+    assert found_re and found_func, "could not locate AMOUNT_RE / parse_amount"
+    return namespace["parse_amount"]
+
+
+CASES = [
+    ("1 234,50 kr", 123450),
+    ("12 500 kr", 1250000),
+    ("450,00 kr", 45000),
+    ("2 100,75 kr", 210075),
+    ("1234,50 kr", 123450),
+    ("899 kr", 89900),
+    ("1\u00a0234,50 kr", 123450),   # non-breaking space
+    ("1\u202f234,50 kr", 123450),  # narrow no-break space
+    ("1.234,50 kr", 123450),       # dot thousands separator
+    ("1,234.50 kr", 123450),       # comma thousands + dot decimals
+    ("Belopp: 12 500 kr inkl. moms", 1250000),
+    ("12 500,50 kr", 1250050),
+    ("0,50 kr", 50),
+    ("no amount here", None),
+]
+
+# Expected amounts for the real invoice data, by invoice number.
+EXPECTED_BY_INVOICE = {
+    "F-101": 123450,
+    "F-102": 89900,
+    "F-103": 1250000,
+    "F-104": 45000,
+    "F-105": 210075,
+}
+
+
+def main():
+    parse_amount = load_parse_amount()
+    failures = []
+
+    for text, expected in CASES:
+        got = parse_amount(text)
+        status = "ok  " if got == expected else "FAIL"
+        if got != expected:
+            failures.append(f"{text!r}: expected {expected}, got {got}")
+        print(f"{status} {text!r:<40} -> {got}")
+
+    print("\ninvoices.csv")
+    with DATA.open() as fh:
+        for row in csv.DictReader(fh):
+            expected = EXPECTED_BY_INVOICE[row["invoice"]]
+            got = parse_amount(row["amount_text"])
+            status = "ok  " if got == expected else "FAIL"
+            if got != expected:
+                failures.append(
+                    f"{row['invoice']} {row['amount_text']!r}: "
+                    f"expected {expected}, got {got}"
+                )
+            print(f"{status} {row['invoice']} {row['amount_text']!r:<18} -> {got}")
+
+    if failures:
+        print("\nFAILURES:")
+        for f in failures:
+            print(" -", f)
+        return 1
+    print(f"\nall {len(CASES) + len(EXPECTED_BY_INVOICE)} cases passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
