@@ -1,0 +1,53 @@
+import sys
+
+def load(path):
+    with open(path, "r", encoding="utf-8", newline="") as f:
+        data = f.read()
+    return data
+
+p = "spell/project-words.txt"
+n = "spell/new-words.txt"
+proj_raw = load(p)
+new_raw = load(n)
+print("proj ends newline:", proj_raw.endswith("\n"))
+print("new ends newline:", new_raw.endswith("\n"))
+print("proj has CR:", "\r" in proj_raw, "new has CR:", "\r" in new_raw)
+proj = proj_raw.split("\n")
+print("proj raw lines:", len(proj), "last repr:", repr(proj[-1]))
+new = new_raw.split("\n")
+print("new raw lines:", len(new), "last repr:", repr(new[-1]))
+
+proj_words = [w for w in proj if w != ""]
+new_words = [w for w in new if w != ""]
+blanks_proj = [i for i, w in enumerate(proj) if w == ""]
+blanks_new = [i for i, w in enumerate(new) if w == ""]
+print("proj blanks idx:", blanks_proj)
+print("new blanks idx:", blanks_new)
+print("proj words:", len(proj_words), "unique:", len(set(proj_words)))
+print("new words:", len(new_words), "unique:", len(set(new_words)))
+print("proj sorted:", proj_words == sorted(proj_words))
+print("new sorted:", new_words == sorted(new_words))
+print("new already in proj:", sorted(set(new_words) & set(proj_words)))
+print("whitespace issues proj:", [w for w in proj_words if w != w.strip()])
+print("whitespace issues new:", [w for w in new_words if w != w.strip()])
+print("non-ascii:", [w for w in proj_words + new_words if not w.isascii()])
+
+merged = sorted(proj_words + new_words)
+print("merged total:", len(merged))
+print("merged unique:", len(set(merged)))
+with open("spell/.project-words.merged.txt", "w", encoding="utf-8", newline="") as f:
+    f.write("\n".join(merged) + "\n")
+
+# verification of the merged file as written
+mr = load("spell/.project-words.merged.txt")
+ml = mr.split("\n")
+print("merged trailing empty ok:", ml[-1] == "" and ml.count("") == 1)
+mwords = [w for w in ml if w != ""]
+print("verify count:", len(mwords), "sorted:", mwords == sorted(mwords))
+from collections import Counter
+cp, cn, cm = Counter(proj_words), Counter(new_words), Counter(mwords)
+print("existing preserved exactly once:", all(cm[w] == c for w, c in cp.items()))
+print("no existing lost:", set(cp) <= set(cm))
+print("new present exactly once:", all(cm[w] == 1 for w in cn))
+print("no extras:", set(cm) == set(cp) | set(cn))
+print("order check strict:", all(mwords[i] < mwords[i+1] for i in range(len(mwords)-1)))
