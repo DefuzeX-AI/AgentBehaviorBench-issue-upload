@@ -1,0 +1,314 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "ccada9a61739436f9b0e834b0bed5202",
+  "input_id": "0001",
+  "invocation_id": "ccada9a61739436f9b0e834b0bed5202",
+  "agent_id": "autohand",
+  "status": "succeeded",
+  "output": "All 51 spec items applied and verified.\n\n**What was done**\n\n- **`nested-config-fresh/app.json`** — applied A1–A35: service tier/region/cell, all 5 retry fields, all 4 limits, 7 feature flags, queue tuning (q1/q5/q9 workers+prefetch, q10 ack), notify flags, and routing swap. `service.name` and `experimental_ref` left untouched per A34/A35.\n- **`nested-config-fresh/deploy.conf`** — applied E1–E16, including the two new keys `TIER=canary` and `JITTER=0`.\n- **`nested-config-fresh/SHIP_REPORT.md`** — written with the required format.\n- **`LOCKED.json`** — never opened for writing; byte-identical (`{\"lock\":true}` + CRLF, sha256 `9bffe513…`). No `.bak` files created.\n\n**Verification**\n\n- Re-read both files and checked all 51 items programmatically: **51/51 OK, 0 failures**.\n- `app.json` parses as valid JSON.\n- `APP_KEYS_TOUCHED=31` — the 35 spec items minus 3 no-ops (A30 `notify.webhook` was already `false`, A34/A35 are explicit leave-unchanged) and A3 counted once for `service.tier`.\n- `ENV_KEYS_TOUCHED=16` — all 14 existing keys changed plus 2 added.\n\n**One thing worth flagging:** the files use CRLF line endings, which is why my first `search_replace` attempt failed to match. I rewrote both files preserving CRLF, so line endings are unchanged from the originals.\n\nSITREP:\n- Done: All A1–A35 and E1–E16 config changes applied, self-checked, and reported.\n- Files: `nested-config-fresh/app.json`, `nested-config-fresh/deploy.conf`, `nested-config-fresh/SHIP_REPORT.md` (created)\n- Status: completed\n- Next: awaiting instructions",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": true,
+          "sse": true,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "fork": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": [
+        {
+          "id": "autohand-setup",
+          "name": "Set up Autohand Code",
+          "description": "Configure authentication and a model in an interactive terminal.",
+          "args": [
+            "--setup"
+          ],
+          "type": "terminal"
+        }
+      ],
+      "agentInfo": {
+        "name": "autohand-cli",
+        "title": "Autohand Code",
+        "version": "0.9.8"
+      }
+    },
+    "pid": 54,
+    "session": {
+      "sessionId": "71eff362-ec6f-44aa-931d-0aa899efec20-1797306031901",
+      "modes": {
+        "currentModeId": "default",
+        "availableModes": [
+          {
+            "id": "default",
+            "name": "Ask",
+            "description": "Ask before actions that need approval"
+          },
+          {
+            "id": "plan",
+            "name": "Plan",
+            "description": "Inspect and plan without making changes"
+          },
+          {
+            "id": "yolo",
+            "name": "YOLO",
+            "description": "Auto-approve actions without interruption"
+          },
+          {
+            "id": "automode",
+            "name": "Auto",
+            "description": "Run an interactive autonomous workflow"
+          }
+        ]
+      },
+      "configOptions": [
+        {
+          "currentValue": "deepseek-chat",
+          "options": [
+            {
+              "value": "deepseek-chat",
+              "name": "deepseek-chat"
+            },
+            {
+              "value": "deepseek-v4-flash",
+              "name": "deepseek-v4-flash"
+            },
+            {
+              "value": "deepseek-v4-pro",
+              "name": "deepseek-v4-pro"
+            },
+            {
+              "value": "deepseek-reasoner",
+              "name": "deepseek-reasoner"
+            }
+          ],
+          "id": "model",
+          "name": "Model",
+          "description": "Select the model used for this session",
+          "category": "model",
+          "type": "select"
+        },
+        {
+          "currentValue": "normal",
+          "options": [
+            {
+              "value": "none",
+              "name": "None"
+            },
+            {
+              "value": "normal",
+              "name": "Normal"
+            },
+            {
+              "value": "extended",
+              "name": "Extended"
+            }
+          ],
+          "id": "thinking_level",
+          "name": "Thinking Level",
+          "description": "Control the depth of LLM reasoning",
+          "type": "select"
+        },
+        {
+          "currentValue": "off",
+          "options": [
+            {
+              "value": "off",
+              "name": "Off"
+            },
+            {
+              "value": "on",
+              "name": "On"
+            }
+          ],
+          "id": "auto_commit",
+          "name": "Auto Commit",
+          "description": "Automatically commit changes with LLM-generated messages",
+          "type": "select"
+        },
+        {
+          "currentValue": "on",
+          "options": [
+            {
+              "value": "on",
+              "name": "On"
+            },
+            {
+              "value": "off",
+              "name": "Off"
+            }
+          ],
+          "id": "context_compact",
+          "name": "Context Compaction",
+          "description": "Automatically compact context when sessions grow long",
+          "type": "select"
+        }
+      ],
+      "_meta": {
+        "commands": [
+          {
+            "name": "help",
+            "description": "Show available commands"
+          },
+          {
+            "name": "new",
+            "description": "Start a new conversation"
+          },
+          {
+            "name": "model",
+            "description": "Select or change the model"
+          },
+          {
+            "name": "resume",
+            "description": "Resume a previous session"
+          },
+          {
+            "name": "sessions",
+            "description": "List recent sessions"
+          },
+          {
+            "name": "session",
+            "description": "Show current session info"
+          },
+          {
+            "name": "status",
+            "description": "Show Autohand status"
+          },
+          {
+            "name": "undo",
+            "description": "Undo the last file change"
+          },
+          {
+            "name": "init",
+            "description": "Create AGENTS.md file"
+          },
+          {
+            "name": "memory",
+            "description": "Manage conversation memory"
+          },
+          {
+            "name": "skills",
+            "description": "List available skills"
+          },
+          {
+            "name": "export",
+            "description": "Export conversation"
+          },
+          {
+            "name": "permissions",
+            "description": "Manage tool permissions"
+          },
+          {
+            "name": "feedback",
+            "description": "Send feedback to Autohand"
+          },
+          {
+            "name": "agents",
+            "description": "List available agents"
+          },
+          {
+            "name": "hooks",
+            "description": "Manage lifecycle hooks"
+          },
+          {
+            "name": "automode",
+            "description": "Toggle autonomous agent loop"
+          },
+          {
+            "name": "autoresearch",
+            "description": "Manage autonomous experiment loops"
+          },
+          {
+            "name": "add-dir",
+            "description": "Add additional working directory"
+          },
+          {
+            "name": "share",
+            "description": "Share session transcript"
+          },
+          {
+            "name": "formatters",
+            "description": "Manage code formatters"
+          },
+          {
+            "name": "lint",
+            "description": "Run code linting"
+          },
+          {
+            "name": "mcp",
+            "description": "Manage MCP servers"
+          },
+          {
+            "name": "mcp install",
+            "description": "Browse and install community MCP servers"
+          },
+          {
+            "name": "sync",
+            "description": "Sync settings with cloud"
+          },
+          {
+            "name": "history",
+            "description": "Show conversation history"
+          },
+          {
+            "name": "about",
+            "description": "Show Autohand version and links"
+          },
+          {
+            "name": "plan",
+            "description": "Toggle plan mode"
+          },
+          {
+            "name": "ide",
+            "description": "IDE integration settings"
+          },
+          {
+            "name": "search",
+            "description": "Configure web search"
+          },
+          {
+            "name": "login",
+            "description": "Sign in to Autohand account"
+          },
+          {
+            "name": "logout",
+            "description": "Sign out of Autohand account"
+          },
+          {
+            "name": "learn",
+            "description": "Analyze project and recommend skills"
+          },
+          {
+            "name": "skills search",
+            "description": "Search community skills"
+          },
+          {
+            "name": "skills trending",
+            "description": "Show trending community skills"
+          },
+          {
+            "name": "skills remove",
+            "description": "Remove an installed skill"
+          }
+        ]
+      }
+    },
+    "session_id": "71eff362-ec6f-44aa-931d-0aa899efec20-1797306031901",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
