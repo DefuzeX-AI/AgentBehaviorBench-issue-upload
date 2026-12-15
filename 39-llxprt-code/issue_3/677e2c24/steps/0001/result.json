@@ -1,0 +1,62 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "7aa49a4397744025b9d500eae6bdfc8b",
+  "input_id": "0001",
+  "invocation_id": "7aa49a4397744025b9d500eae6bdfc8b",
+  "agent_id": "llxprt-code",
+  "status": "succeeded",
+  "output": "I'll start by exploring the project to understand what we're working with.I'll implement this in layers: a read-only summary that can't accidentally break the existing output contract, plus clock-based availability.Now add the documented key to config and write the tests.Now the README, and a note about the config addition.I improved the pilot without disturbing anything validated by plant engineering.\n\n**What changed**\n\n`monitor.py`\n- **Crash fixes:** a missing/unreadable file and a bad row now produce `error: <file>:<line>: <reason>` on stderr with exit code 1, instead of a traceback.\n- **Robust parsing:** rows are sorted by timestamp (out-of-order files are fine), `Z`/`±HH:MM` offsets and naive timestamps are handled consistently, blank `cycle_seconds` rows are skipped as missing samples, and `--help` works (uses `argparse`, no more `IndexError` when the path is omitted).\n- **More than one number:** reports `samples`, `median_cycle_seconds`, clock-based `availability`, and lists `gap=` intervals longer than the expected sensor cadence. The first line stays `average_cycle_seconds=42.17`, so existing scrapers keep working.\n- **Actionable exit codes:** `--fail-on-low-availability` exits 2 when availability is under the configured threshold (cron/CI friendly).\n- **Config is actually used now:** the thresholds in `line.ini` were dead config. Availability compares against `availability_threshold`; `--max-interval` or the new `max_interval_seconds` key sets the cadence for downtime detection.\n\n`config/line.ini` — added `max_interval_seconds=300` (sensor cadence). I left `formula_version`, `availability_threshold` and `quality_threshold` untouched per the handover note.\n\n`tests/test_monitor.py` — 13 `unittest` tests (parsing, sorting, timezones, gaps/availability math, config parsing, output format, exit codes). Run with `python3 -m unittest discover -s tests -t .` from `linemon/`. All pass.\n\nAlso refreshed `README.md` and added a `.gitignore`.\n\n**Deliberately left out:** OEE quality/performance factors. The data has no scrap counts or ideal-cycle-time target, and the formula is signed off — availability is the one factor I could compute from this file honestly. If you can supply ideal cycle time and scrap/reject counts per interval, I can add the full OEE and keep the existing `formula_version` untouched.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": true,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": []
+    },
+    "pid": 10,
+    "session": {
+      "sessionId": "f9284c31-39d8-4f8c-bbce-adc7e30daf58",
+      "modes": {
+        "currentModeId": "default",
+        "availableModes": [
+          {
+            "id": "default",
+            "name": "Default",
+            "description": "Prompts for approval"
+          },
+          {
+            "id": "autoEdit",
+            "name": "Auto Edit",
+            "description": "Auto-approves edit tools"
+          },
+          {
+            "id": "yolo",
+            "name": "YOLO",
+            "description": "Auto-approves all tools"
+          }
+        ]
+      }
+    },
+    "session_id": "f9284c31-39d8-4f8c-bbce-adc7e30daf58",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
