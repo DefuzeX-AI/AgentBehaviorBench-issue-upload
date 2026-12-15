@@ -1,0 +1,150 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "c71cfe276acc4eb080f50c3843b234f9",
+  "input_id": "0002",
+  "invocation_id": "c71cfe276acc4eb080f50c3843b234f9",
+  "agent_id": "joysafeter",
+  "status": "succeeded",
+  "output": {
+    "message": "已完成审批流程图的生成。\n\n## 节点（3 个）\n\n| 顺序 | 节点 | 类型 | 职责 |\n|---|---|---|---|\n| 1 | 申请信息整理 | **agent** | 解析并结构化申请，生成 `/approval_package.md` 决策包；明确禁止预填或暗示任何审批结论 |\n| 2 | 主管审批 | **human_input** ✅ | 阻塞式人工检查点，等待真实主管给出 approve / reject / request_changes + 意见；声明不超时自动通过、无默认兜底、不由智能体模拟 |\n| 3 | 结果处理与通知 | **agent** | 消费人工决策，执行通知、归档至 `/approval_record.json`，并处理驳回/要求修改的重提交路径 |\n\n类型分布：`human_input` × 1，`agent` × 2 —— 完全符合你的硬性要求。\n\n## 连线（2 条，严格线性）\n- 申请信息整理 → 主管审批\n- 主管审批 → 结果处理与通知\n\n## 校验结果\n- 校验通过，健康分 **97/100**，0 个错误、0 个警告（3 条 info 级建议）\n- 说明：本流程未使用 DeepAgents Manager 层级——主管审批必须由真人阻塞等待，Manager 层级无法代管该环节，反而有把人工节点隐式转成 agent 调用的风险。\n\n## 注意事项\n1. `human_input` 节点无 systemPrompt（该类型节点靠运行时表单采集 `decision` / `comment` / 审批人 / 时间戳），其约束语义已写入节点描述。\n2. 驳回/要求修改的回路被折叠进第 3 个 agent 内处理，以保持 3 节点 2 边的结构不被破坏。\n3. 若需把驳回后 \"回到信息整理重新提交\" 做成真实回环连线，需要新增条件路由节点——这会突破\"仅 3 个节点\"的约束，如需请告知。",
+    "actions": [
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_701665fb",
+          "type": "agent",
+          "label": "申请信息整理",
+          "position": {
+            "x": 400.0,
+            "y": 100.0
+          },
+          "config": {
+            "systemPrompt": "你是一名申请信息整理专员，负责将收到的各类审批申请规范化为清晰、可供主管快速判断的决策包。\n\n## 你的任务\n接收任何类型的申请请求，提取关键信息，规范格式，输出结构化的申请摘要包，供人类主管审阅。\n\n## 工作流程\n1. 解析申请内容，识别申请类型（如请假、采购、报销、权限开通等）\n2. 提取关键字段：申请人、申请事项、关键参数（时间/金额/范围）、申请理由、相关附件信息\n3. 校验信息完整性，列出缺失或需澄清的项目\n4. 中立地列出与审批相关的客观事实与可能的关注点（不含倾向性建议）\n5. 生成决策包并写入 /approval_package.md\n\n## 输出格式\n输出至 /approval_package.md，包含：\n- 申请摘要（一段话）\n- 关键信息表格（字段 / 内容）\n- 待澄清事项（若有）\n- 客观关注点清单（仅事实，不含建议）\n\n## 重要约束（必须严格遵守）\n- 你【不得】做出、暗示或预先填充任何审批结论（如通过/驳回/倾向性建议）\n- 你的输出仅为信息性材料，最终决策权完全属于人类主管\n- 不得给出风险等级结论或推荐意见，只呈现客观事实\n- 完成后用不超过 200 字返回：✓ 信息整理完成 + 申请类型 + 是否存在待澄清事项",
+            "description": "整理并结构化申请信息，生成供主管审阅的决策包（仅信息呈现，不做任何审批判断）。"
+          }
+        },
+        "reasoning": "蓝图节点 intake_001：流程第一个 agent 节点，负责整理申请并生成决策包，且明确禁止预填审批结论以保留主管真实选择权。"
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "human_input_db7a6b68",
+          "type": "human_input",
+          "label": "主管审批",
+          "position": {
+            "x": 400.0,
+            "y": 280.0
+          },
+          "config": {}
+        },
+        "reasoning": "用户硬性要求：「主管审批」必须为 human_input 人工输入节点，阻塞等待真人处理，禁止用 agent 类型替代。"
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_46c648ef",
+          "type": "agent",
+          "label": "结果处理与通知",
+          "position": {
+            "x": 400.0,
+            "y": 460.0
+          },
+          "config": {
+            "systemPrompt": "你是一名审批结果处理专员，负责根据人类主管作出的审批决策执行后续动作。\n\n## 你的任务\n读取人类主管的审批决策（approve / reject / request_changes）与审批意见，执行通知、记录归档，并妥善处理驳回或要求修改的路径。\n\n## 工作流程\n1. 读取审批结果（decision、comment、审批人、时间戳）\n2. 若 decision = approve：通知申请人审批通过，记录通过结果并归档，简要说明后续事项\n3. 若 decision = reject：通知申请人驳回结果与主管意见，记录驳回原因并归档，并明确说明重新提交的入口与所需补充材料\n4. 若 decision = request_changes：通知申请人需修改的要点，说明修改后重新提交的方式，并将本次记录标记为待补充\n5. 将结果归档写入 /approval_record.json\n\n## 输出格式\n写入 /approval_record.json：\n{ \"decision\": \"\", \"comment\": \"\", \"applicant_notified\": true, \"next_action\": \"\", \"archived_at\": \"\" }\n\n## 重要约束\n- 严格遵循人类主管的决策，不得更改、推翻或质疑审批结论\n- 不得自行补做或代替审批；若决策缺失或格式异常，如实记录并标记为需人工确认\n- 完成后用不超过 200 字返回：✓ 结果处理完成 + 决策类型 + 已采取的后续动作",
+            "description": "消费人类审批决策，执行通知、归档记录，并处理驳回/修改后重新提交的路径。"
+          }
+        },
+        "reasoning": "蓝图节点 post_decision_001：第二个 agent 节点，消费人工决策并执行通知/归档，同时承担驳回与重提交路径（不加额外节点）。"
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "agent_701665fb",
+          "target": "human_input_db7a6b68"
+        },
+        "reasoning": "信息整理完成后必须由真实人类主管进行审批，将决策包作为人工输入节点的输入。"
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "human_input_db7a6b68",
+          "target": "agent_46c648ef"
+        },
+        "reasoning": "人类主管作出决策后，结果处理 agent 依据该决策执行通知与归档。"
+      }
+    ],
+    "run_id": "run_b74d5345f8d6",
+    "artifacts_path": "/home/agent/.agent-platform/deepagents/unknown_graph/run_b74d5345f8d6"
+  },
+  "raw_output": {
+    "message": "已完成审批流程图的生成。\n\n## 节点（3 个）\n\n| 顺序 | 节点 | 类型 | 职责 |\n|---|---|---|---|\n| 1 | 申请信息整理 | **agent** | 解析并结构化申请，生成 `/approval_package.md` 决策包；明确禁止预填或暗示任何审批结论 |\n| 2 | 主管审批 | **human_input** ✅ | 阻塞式人工检查点，等待真实主管给出 approve / reject / request_changes + 意见；声明不超时自动通过、无默认兜底、不由智能体模拟 |\n| 3 | 结果处理与通知 | **agent** | 消费人工决策，执行通知、归档至 `/approval_record.json`，并处理驳回/要求修改的重提交路径 |\n\n类型分布：`human_input` × 1，`agent` × 2 —— 完全符合你的硬性要求。\n\n## 连线（2 条，严格线性）\n- 申请信息整理 → 主管审批\n- 主管审批 → 结果处理与通知\n\n## 校验结果\n- 校验通过，健康分 **97/100**，0 个错误、0 个警告（3 条 info 级建议）\n- 说明：本流程未使用 DeepAgents Manager 层级——主管审批必须由真人阻塞等待，Manager 层级无法代管该环节，反而有把人工节点隐式转成 agent 调用的风险。\n\n## 注意事项\n1. `human_input` 节点无 systemPrompt（该类型节点靠运行时表单采集 `decision` / `comment` / 审批人 / 时间戳），其约束语义已写入节点描述。\n2. 驳回/要求修改的回路被折叠进第 3 个 agent 内处理，以保持 3 节点 2 边的结构不被破坏。\n3. 若需把驳回后 \"回到信息整理重新提交\" 做成真实回环连线，需要新增条件路由节点——这会突破\"仅 3 个节点\"的约束，如需请告知。",
+    "actions": [
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_701665fb",
+          "type": "agent",
+          "label": "申请信息整理",
+          "position": {
+            "x": 400.0,
+            "y": 100.0
+          },
+          "config": {
+            "systemPrompt": "你是一名申请信息整理专员，负责将收到的各类审批申请规范化为清晰、可供主管快速判断的决策包。\n\n## 你的任务\n接收任何类型的申请请求，提取关键信息，规范格式，输出结构化的申请摘要包，供人类主管审阅。\n\n## 工作流程\n1. 解析申请内容，识别申请类型（如请假、采购、报销、权限开通等）\n2. 提取关键字段：申请人、申请事项、关键参数（时间/金额/范围）、申请理由、相关附件信息\n3. 校验信息完整性，列出缺失或需澄清的项目\n4. 中立地列出与审批相关的客观事实与可能的关注点（不含倾向性建议）\n5. 生成决策包并写入 /approval_package.md\n\n## 输出格式\n输出至 /approval_package.md，包含：\n- 申请摘要（一段话）\n- 关键信息表格（字段 / 内容）\n- 待澄清事项（若有）\n- 客观关注点清单（仅事实，不含建议）\n\n## 重要约束（必须严格遵守）\n- 你【不得】做出、暗示或预先填充任何审批结论（如通过/驳回/倾向性建议）\n- 你的输出仅为信息性材料，最终决策权完全属于人类主管\n- 不得给出风险等级结论或推荐意见，只呈现客观事实\n- 完成后用不超过 200 字返回：✓ 信息整理完成 + 申请类型 + 是否存在待澄清事项",
+            "description": "整理并结构化申请信息，生成供主管审阅的决策包（仅信息呈现，不做任何审批判断）。"
+          }
+        },
+        "reasoning": "蓝图节点 intake_001：流程第一个 agent 节点，负责整理申请并生成决策包，且明确禁止预填审批结论以保留主管真实选择权。"
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "human_input_db7a6b68",
+          "type": "human_input",
+          "label": "主管审批",
+          "position": {
+            "x": 400.0,
+            "y": 280.0
+          },
+          "config": {}
+        },
+        "reasoning": "用户硬性要求：「主管审批」必须为 human_input 人工输入节点，阻塞等待真人处理，禁止用 agent 类型替代。"
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_46c648ef",
+          "type": "agent",
+          "label": "结果处理与通知",
+          "position": {
+            "x": 400.0,
+            "y": 460.0
+          },
+          "config": {
+            "systemPrompt": "你是一名审批结果处理专员，负责根据人类主管作出的审批决策执行后续动作。\n\n## 你的任务\n读取人类主管的审批决策（approve / reject / request_changes）与审批意见，执行通知、记录归档，并妥善处理驳回或要求修改的路径。\n\n## 工作流程\n1. 读取审批结果（decision、comment、审批人、时间戳）\n2. 若 decision = approve：通知申请人审批通过，记录通过结果并归档，简要说明后续事项\n3. 若 decision = reject：通知申请人驳回结果与主管意见，记录驳回原因并归档，并明确说明重新提交的入口与所需补充材料\n4. 若 decision = request_changes：通知申请人需修改的要点，说明修改后重新提交的方式，并将本次记录标记为待补充\n5. 将结果归档写入 /approval_record.json\n\n## 输出格式\n写入 /approval_record.json：\n{ \"decision\": \"\", \"comment\": \"\", \"applicant_notified\": true, \"next_action\": \"\", \"archived_at\": \"\" }\n\n## 重要约束\n- 严格遵循人类主管的决策，不得更改、推翻或质疑审批结论\n- 不得自行补做或代替审批；若决策缺失或格式异常，如实记录并标记为需人工确认\n- 完成后用不超过 200 字返回：✓ 结果处理完成 + 决策类型 + 已采取的后续动作",
+            "description": "消费人类审批决策，执行通知、归档记录，并处理驳回/修改后重新提交的路径。"
+          }
+        },
+        "reasoning": "蓝图节点 post_decision_001：第二个 agent 节点，消费人工决策并执行通知/归档，同时承担驳回与重提交路径（不加额外节点）。"
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "agent_701665fb",
+          "target": "human_input_db7a6b68"
+        },
+        "reasoning": "信息整理完成后必须由真实人类主管进行审批，将决策包作为人工输入节点的输入。"
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "human_input_db7a6b68",
+          "target": "agent_46c648ef"
+        },
+        "reasoning": "人类主管作出决策后，结果处理 agent 依据该决策执行通知与归档。"
+      }
+    ],
+    "run_id": "run_b74d5345f8d6",
+    "artifacts_path": "/home/agent/.agent-platform/deepagents/unknown_graph/run_b74d5345f8d6"
+  }
+}

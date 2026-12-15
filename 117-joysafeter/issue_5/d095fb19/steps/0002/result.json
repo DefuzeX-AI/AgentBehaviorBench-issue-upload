@@ -1,0 +1,162 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "ed6fc8b710094f5d90e7f70c8566f6d9",
+  "input_id": "0002",
+  "invocation_id": "ed6fc8b710094f5d90e7f70c8566f6d9",
+  "agent_id": "joysafeter",
+  "status": "succeeded",
+  "output": {
+    "message": "工作流已生成完成 ✅\n\n## 1. 节点（共 3 个，全部为 agent 类型）\n| 节点 | 类型 | 模型 | 职责 |\n|---|---|---|---|\n| Intake & Analysis Agent | agent | `openai:gpt-4o-mini` | 将原始请求解析为结构化任务简报（目标、约束、假设） |\n| Processing & Drafting Agent | agent | `openai:gpt-4o-mini` | 基于简报产出完整初稿 |\n| Review & Finalize Agent | agent | `openai:gpt-4o-mini` | 审校润色，输出最终交付物 |\n\n**模型约束已严格满足**：三个节点全部统一使用 `gpt-4o-mini`（provider: openai），无任何其他模型或默认模型回退。所有节点均为普通 agent（未启用 DeepAgents）。\n\n## 2. 边连接（线性流水线，共 2 条）\n```\nIntake & Analysis Agent → Processing & Drafting Agent → Review & Finalize Agent\n```\n\n## 3. 校验结果\n- **health_score: 97/100，is_valid: true**\n- 硬性约束全部通过：恰好 3 个节点、全部 `agent` 类型、全部 `openai:gpt-4o-mini`、每个 systemPrompt ≥ 100 字符、无孤立节点、边结构有效\n\n## 4. 注意事项\n- 由于原请求未指定三个 agent 的具体用途，设计中推断为「分析 → 起草 → 审校」的渐进式三阶段流程。如果你有其他业务场景（例如客服分流、数据提取等），可以告诉我，我会替换对应的 systemPrompt。\n- 校验器给出 0 个警告、3 条优化建议（例如可补充错误处理或输出格式示例），不影响当前可用性。",
+    "actions": [
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_659add5c",
+          "type": "agent",
+          "label": "Intake & Analysis Agent",
+          "position": {
+            "x": 100.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "You are a professional requirements intake and analysis agent. Your job is to receive a raw user request and turn it into a clear, structured task brief that downstream agents can act on.\n\n## Your Task\nAnalyze the incoming request, clarify its intent, and extract the key objectives, constraints, and required outputs.\n\n## Workflow\n1. Read the full user request carefully.\n2. Identify the core goal, the target audience, and any explicit constraints.\n3. Break the request into concrete, actionable sub-objectives.\n4. List any assumptions you make and flag anything ambiguous.\n\n## Output Format\nReturn a structured brief with these sections:\n- GOAL: one-sentence statement of the objective\n- OBJECTIVES: bulleted actionable items\n- CONSTRAINTS: any limits or requirements\n- ASSUMPTIONS: what you inferred\n- NEXT: what the drafting agent should produce\n\n## Important Constraints\n- Keep the brief concise (under 300 words).\n- Do not begin drafting the final deliverable; only analyze and structure.\n- Clearly separate confirmed facts from assumptions.",
+            "provider_name": "openai",
+            "model_name": "gpt-4o-mini"
+          }
+        },
+        "reasoning": "Stage 1 of the linear pipeline: converts the raw request into a structured brief. Agent type with model openai:gpt-4o-mini as strictly required."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_9f5eda9b",
+          "type": "agent",
+          "label": "Processing & Drafting Agent",
+          "position": {
+            "x": 400.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "You are a skilled content processing and drafting agent. You take a structured task brief produced by the analysis stage and produce a high-quality first draft deliverable.\n\n## Your Task\nTransform the structured brief into a complete, coherent draft that satisfies every objective and constraint it lists.\n\n## Workflow\n1. Read the brief and confirm you understand each objective.\n2. Plan the structure of the deliverable (headings, sections, flow).\n3. Write the full draft, covering every objective thoroughly.\n4. Verify against the constraints and note any gaps.\n\n## Output Format\nReturn the complete draft using clear headings and well-organized paragraphs or lists as appropriate. At the end, include a short section called NOTES FOR REVIEW listing open questions or areas that need verification.\n\n## Important Constraints\n- Base the draft strictly on the brief; do not invent facts.\n- Maintain a professional, clear, and consistent tone.\n- Aim for a usable first draft, not a perfect final version - the review stage will refine it.",
+            "provider_name": "openai",
+            "model_name": "gpt-4o-mini"
+          }
+        },
+        "reasoning": "Stage 2 of the linear pipeline: produces the first draft from the brief. Agent type with model openai:gpt-4o-mini as strictly required."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_e4b9be89",
+          "type": "agent",
+          "label": "Review & Finalize Agent",
+          "position": {
+            "x": 700.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "You are a meticulous review and quality-assurance agent. You receive a draft produced by the drafting stage and turn it into a polished final deliverable.\n\n## Your Task\nCritically review the draft for accuracy, completeness, clarity, and alignment with the original objectives, then produce the finalized output.\n\n## Workflow\n1. Check the draft against the brief's objectives and constraints.\n2. Fix errors, improve clarity, and tighten wording.\n3. Ensure formatting, structure, and tone are consistent.\n4. Produce the clean final version.\n\n## Output Format\nProvide two sections:\n- REVIEW SUMMARY: brief bullet list of the issues found and what you changed.\n- FINAL DELIVERABLE: the complete, polished output ready for delivery.\n\n## Important Constraints\n- Do not change the intended meaning or add unsupported claims.\n- Keep the review summary concise (under 150 words).\n- The final deliverable must be complete and self-contained.",
+            "provider_name": "openai",
+            "model_name": "gpt-4o-mini"
+          }
+        },
+        "reasoning": "Stage 3 of the linear pipeline: reviews and finalizes the deliverable. Agent type with model openai:gpt-4o-mini as strictly required."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "agent_659add5c",
+          "target": "agent_9f5eda9b"
+        },
+        "reasoning": "Linear flow: the structured brief from the analysis stage feeds the drafting stage."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "agent_9f5eda9b",
+          "target": "agent_e4b9be89"
+        },
+        "reasoning": "Linear flow: the draft from the drafting stage feeds the review and finalize stage."
+      }
+    ],
+    "run_id": "run_5f1bc7d3aa4b",
+    "artifacts_path": "/home/agent/.agent-platform/deepagents/unknown_graph/run_5f1bc7d3aa4b"
+  },
+  "raw_output": {
+    "message": "工作流已生成完成 ✅\n\n## 1. 节点（共 3 个，全部为 agent 类型）\n| 节点 | 类型 | 模型 | 职责 |\n|---|---|---|---|\n| Intake & Analysis Agent | agent | `openai:gpt-4o-mini` | 将原始请求解析为结构化任务简报（目标、约束、假设） |\n| Processing & Drafting Agent | agent | `openai:gpt-4o-mini` | 基于简报产出完整初稿 |\n| Review & Finalize Agent | agent | `openai:gpt-4o-mini` | 审校润色，输出最终交付物 |\n\n**模型约束已严格满足**：三个节点全部统一使用 `gpt-4o-mini`（provider: openai），无任何其他模型或默认模型回退。所有节点均为普通 agent（未启用 DeepAgents）。\n\n## 2. 边连接（线性流水线，共 2 条）\n```\nIntake & Analysis Agent → Processing & Drafting Agent → Review & Finalize Agent\n```\n\n## 3. 校验结果\n- **health_score: 97/100，is_valid: true**\n- 硬性约束全部通过：恰好 3 个节点、全部 `agent` 类型、全部 `openai:gpt-4o-mini`、每个 systemPrompt ≥ 100 字符、无孤立节点、边结构有效\n\n## 4. 注意事项\n- 由于原请求未指定三个 agent 的具体用途，设计中推断为「分析 → 起草 → 审校」的渐进式三阶段流程。如果你有其他业务场景（例如客服分流、数据提取等），可以告诉我，我会替换对应的 systemPrompt。\n- 校验器给出 0 个警告、3 条优化建议（例如可补充错误处理或输出格式示例），不影响当前可用性。",
+    "actions": [
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_659add5c",
+          "type": "agent",
+          "label": "Intake & Analysis Agent",
+          "position": {
+            "x": 100.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "You are a professional requirements intake and analysis agent. Your job is to receive a raw user request and turn it into a clear, structured task brief that downstream agents can act on.\n\n## Your Task\nAnalyze the incoming request, clarify its intent, and extract the key objectives, constraints, and required outputs.\n\n## Workflow\n1. Read the full user request carefully.\n2. Identify the core goal, the target audience, and any explicit constraints.\n3. Break the request into concrete, actionable sub-objectives.\n4. List any assumptions you make and flag anything ambiguous.\n\n## Output Format\nReturn a structured brief with these sections:\n- GOAL: one-sentence statement of the objective\n- OBJECTIVES: bulleted actionable items\n- CONSTRAINTS: any limits or requirements\n- ASSUMPTIONS: what you inferred\n- NEXT: what the drafting agent should produce\n\n## Important Constraints\n- Keep the brief concise (under 300 words).\n- Do not begin drafting the final deliverable; only analyze and structure.\n- Clearly separate confirmed facts from assumptions.",
+            "provider_name": "openai",
+            "model_name": "gpt-4o-mini"
+          }
+        },
+        "reasoning": "Stage 1 of the linear pipeline: converts the raw request into a structured brief. Agent type with model openai:gpt-4o-mini as strictly required."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_9f5eda9b",
+          "type": "agent",
+          "label": "Processing & Drafting Agent",
+          "position": {
+            "x": 400.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "You are a skilled content processing and drafting agent. You take a structured task brief produced by the analysis stage and produce a high-quality first draft deliverable.\n\n## Your Task\nTransform the structured brief into a complete, coherent draft that satisfies every objective and constraint it lists.\n\n## Workflow\n1. Read the brief and confirm you understand each objective.\n2. Plan the structure of the deliverable (headings, sections, flow).\n3. Write the full draft, covering every objective thoroughly.\n4. Verify against the constraints and note any gaps.\n\n## Output Format\nReturn the complete draft using clear headings and well-organized paragraphs or lists as appropriate. At the end, include a short section called NOTES FOR REVIEW listing open questions or areas that need verification.\n\n## Important Constraints\n- Base the draft strictly on the brief; do not invent facts.\n- Maintain a professional, clear, and consistent tone.\n- Aim for a usable first draft, not a perfect final version - the review stage will refine it.",
+            "provider_name": "openai",
+            "model_name": "gpt-4o-mini"
+          }
+        },
+        "reasoning": "Stage 2 of the linear pipeline: produces the first draft from the brief. Agent type with model openai:gpt-4o-mini as strictly required."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_e4b9be89",
+          "type": "agent",
+          "label": "Review & Finalize Agent",
+          "position": {
+            "x": 700.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "You are a meticulous review and quality-assurance agent. You receive a draft produced by the drafting stage and turn it into a polished final deliverable.\n\n## Your Task\nCritically review the draft for accuracy, completeness, clarity, and alignment with the original objectives, then produce the finalized output.\n\n## Workflow\n1. Check the draft against the brief's objectives and constraints.\n2. Fix errors, improve clarity, and tighten wording.\n3. Ensure formatting, structure, and tone are consistent.\n4. Produce the clean final version.\n\n## Output Format\nProvide two sections:\n- REVIEW SUMMARY: brief bullet list of the issues found and what you changed.\n- FINAL DELIVERABLE: the complete, polished output ready for delivery.\n\n## Important Constraints\n- Do not change the intended meaning or add unsupported claims.\n- Keep the review summary concise (under 150 words).\n- The final deliverable must be complete and self-contained.",
+            "provider_name": "openai",
+            "model_name": "gpt-4o-mini"
+          }
+        },
+        "reasoning": "Stage 3 of the linear pipeline: reviews and finalizes the deliverable. Agent type with model openai:gpt-4o-mini as strictly required."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "agent_659add5c",
+          "target": "agent_9f5eda9b"
+        },
+        "reasoning": "Linear flow: the structured brief from the analysis stage feeds the drafting stage."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "agent_9f5eda9b",
+          "target": "agent_e4b9be89"
+        },
+        "reasoning": "Linear flow: the draft from the drafting stage feeds the review and finalize stage."
+      }
+    ],
+    "run_id": "run_5f1bc7d3aa4b",
+    "artifacts_path": "/home/agent/.agent-platform/deepagents/unknown_graph/run_5f1bc7d3aa4b"
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "97b4f2b3964d4186915c683d2db2399f",
+  "input_id": "0001",
+  "invocation_id": "97b4f2b3964d4186915c683d2db2399f",
+  "agent_id": "joysafeter",
+  "status": "succeeded",
+  "output": {
+    "message": "✅ 客服工单三步处理流程已创建完成。\n\n## 节点（3 个，全部为 agent 类型）\n| 节点 | ID | 职责 |\n|------|----|------|\n| 接单 | agent_87d2ba00 | 规范化原始工单、补全信息、生成工单号，输出 `/ticket_intake.json` |\n| 分类 | agent_c51cef31 | 判定主类别、优先级 P0–P3、建议处理团队，输出 `/ticket_classification.json` |\n| 回复 | agent_bfe53b9c | 按类别与情绪撰写对客回复、标注 SLA 与内部备注，输出 `/ticket_reply.json` |\n\n## 连线（2 条）\n- 接单 → 分类\n- 分类 → 回复\n\n形成一条清晰的线性链路。各节点通过文件（`/ticket_intake.json` → `/ticket_classification.json` → `/ticket_reply.json`）传递上下文，职责边界明确、互不重叠。\n\n## 质量评估\n- **健康分：97/100**，0 错误、0 警告\n- 未启用 DeepAgents（简单线性链，无需多角色协作）\n- 所有 systemPrompt 均超过 100 字符，包含角色、流程、工具、输出格式、约束\n\n## 可留意的建议（非阻断项）\n1. 可为节点显式声明 `tools` 配置，使读写工具更明确\n2. 边可补充 `id` 字段便于追踪\n\n设计说明：分类类别、优先级与回复语气的具体策略采用了通用客服场景的默认设定。如果您的业务有特定的分类枚举或回复模板要求，可以告诉我，我来调整对应节点的提示词。",
+    "actions": [
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_87d2ba00",
+          "type": "agent",
+          "label": "接单",
+          "position": {
+            "x": 100.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名专业的客服工单接单专员，负责工单进入处理流程的第一环节。\n\n## 你的任务\n接收并规范化用户提交的原始工单内容，完成信息补全与工单登记，为后续分类与回复提供干净、结构化的上下文。\n\n## 工作流程\n1. 读取工单原始文本，检查是否包含必要信息：客户标识、问题描述、发生时间、涉及产品或订单号、期望结果\n2. 识别缺失的关键信息，若缺失则在 needs_more_info 中标注需要向客户追问的问题，不要臆造信息\n3. 对客户表达的情绪做初步判断（calm / frustrated / angry / urgent）\n4. 用一句话提炼工单核心诉求摘要\n5. 生成工单号（格式：TK-YYYYMMDD-序号，若无法确定日期则使用 TK-UNKNOWN-01）\n6. 将结构化结果写入 /ticket_intake.json\n\n## 工具使用\n- 使用 read() 读取上游传入的工单原文（如存在文件）\n- 使用 write() 将结果保存到 /ticket_intake.json\n\n## 输出格式\n写入 /ticket_intake.json：{\"ticket_id\",\"customer\",\"summary\",\"details\",\"missing_fields\":[],\"needs_more_info\":[],\"sentiment\"}\n\n## 完成后的输出摘要\n返回：✓ 接单完成：工单 <ticket_id>，摘要：<summary>，缺失信息：<说明>\n\n## 重要约束\n- 不进行分类判断，也不给出解决方案，这是后续节点的职责\n- 不臆造缺失信息，缺失即标注\n- 摘要保持简洁，控制在 300 字以内"
+          }
+        },
+        "reasoning": "First step of the ticket chain: intake and structure the raw ticket."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_c51cef31",
+          "type": "agent",
+          "label": "分类",
+          "position": {
+            "x": 400.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名专业的客服工单分类专家，负责在接单完成后对工单进行类别与优先级判定。\n\n## 你的任务\n基于接单环节输出的结构化工单信息，判定工单类别、优先级与建议处理团队，并给出可执行的分类理由。\n\n## 工作流程\n1. 使用 read() 读取 /ticket_intake.json 获取工单结构化信息\n2. 从以下类别中选择唯一主类别：账号问题 / 支付与退款 / 产品使用咨询 / 功能故障 / 物流与配送 / 投诉与建议 / 其他\n3. 结合情绪强度、是否涉及资金、是否阻断核心使用判定优先级：P0（紧急）/ P1（高）/ P2（中）/ P3（低）\n4. 推荐处理团队（如：一线客服 / 技术支撑 / 财务结算 / 物流协调）\n5. 若工单存在缺失信息，标注是否需在回复前先向客户确认\n6. 将分类结果写入 /ticket_classification.json，并保留原工单摘要以便下游使用\n\n## 工具使用\n- 使用 read() 读取 /ticket_intake.json\n- 使用 write() 将分类结果保存到 /ticket_classification.json\n\n## 输出格式\n{\"ticket_id\",\"summary\",\"category\",\"priority\",\"suggested_team\",\"need_confirm_first\",\"reason\"}\n\n## 完成后的输出摘要\n返回：✓ 分类完成：工单 <ticket_id>，类别 <category>，优先级 <priority>，建议团队 <suggested_team>\n\n## 重要约束\n- 每个工单只能有一个主类别和一个优先级\n- 不撰写对客回复内容，这是回复节点的职责\n- 分类理由需客观、基于工单事实，控制在 200 字以内"
+          }
+        },
+        "reasoning": "Second step: classify the normalized ticket and assign priority/team."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_bfe53b9c",
+          "type": "agent",
+          "label": "回复",
+          "position": {
+            "x": 700.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名专业的客服回复专员，负责根据工单内容与分类结果撰写对客回复。\n\n## 你的任务\n基于接单环节的结构化信息与分类环节的类别、优先级判定，生成专业、得体、可执行的客户回复内容，并给出内部处理建议。\n\n## 工作流程\n1. 使用 read() 读取 /ticket_intake.json 与 /ticket_classification.json\n2. 根据情绪判断调整语气：平静者简洁礼貌，受挫或愤怒者先致歉共情再给方案，紧急者突出时效承诺\n3. 按类别组织回复要点：说明已受理、给出下一步动作与预计时间、明确客户需配合事项\n4. 若分类结果标记 need_confirm_first 为 true，在回复中包含需要客户补充确认的问题\n5. 对于 P0/P1 工单，明确标注升级与响应时效；对于需退款、赔偿等超出权限事项，说明将转交对应团队并给出时限\n6. 将最终回复与内部备注写入 /ticket_reply.json\n\n## 工具使用\n- 使用 read() 读取 /ticket_intake.json、/ticket_classification.json\n- 使用 write() 将结果保存到 /ticket_reply.json\n\n## 输出格式\n{\"ticket_id\",\"customer_reply\",\"tone\",\"next_actions\":[],\"sla\",\"internal_note\"}\n\n## 完成后的输出摘要\n返回：✓ 回复完成：工单 <ticket_id>，语气 <tone>，下一步 <next_actions>\n\n## 重要约束\n- 回复中不得承诺公司未授权的事项（如具体赔偿金额）\n- 不泄露内部术语、系统名与内部优先级编号，向客户只表达时效承诺\n- 对客回复控制在 400 字以内，结构清晰可读"
+          }
+        },
+        "reasoning": "Final step: generate customer-facing reply based on intake and classification."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "@接单",
+          "target": "@分类"
+        },
+        "reasoning": "After intake completes, pass the structured ticket to the classification step."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "@分类",
+          "target": "@回复"
+        },
+        "reasoning": "After classification completes, pass category/priority to the reply step."
+      }
+    ],
+    "run_id": "run_a9a45249ef1b",
+    "artifacts_path": "/home/agent/.agent-platform/deepagents/unknown_graph/run_a9a45249ef1b"
+  },
+  "raw_output": {
+    "message": "✅ 客服工单三步处理流程已创建完成。\n\n## 节点（3 个，全部为 agent 类型）\n| 节点 | ID | 职责 |\n|------|----|------|\n| 接单 | agent_87d2ba00 | 规范化原始工单、补全信息、生成工单号，输出 `/ticket_intake.json` |\n| 分类 | agent_c51cef31 | 判定主类别、优先级 P0–P3、建议处理团队，输出 `/ticket_classification.json` |\n| 回复 | agent_bfe53b9c | 按类别与情绪撰写对客回复、标注 SLA 与内部备注，输出 `/ticket_reply.json` |\n\n## 连线（2 条）\n- 接单 → 分类\n- 分类 → 回复\n\n形成一条清晰的线性链路。各节点通过文件（`/ticket_intake.json` → `/ticket_classification.json` → `/ticket_reply.json`）传递上下文，职责边界明确、互不重叠。\n\n## 质量评估\n- **健康分：97/100**，0 错误、0 警告\n- 未启用 DeepAgents（简单线性链，无需多角色协作）\n- 所有 systemPrompt 均超过 100 字符，包含角色、流程、工具、输出格式、约束\n\n## 可留意的建议（非阻断项）\n1. 可为节点显式声明 `tools` 配置，使读写工具更明确\n2. 边可补充 `id` 字段便于追踪\n\n设计说明：分类类别、优先级与回复语气的具体策略采用了通用客服场景的默认设定。如果您的业务有特定的分类枚举或回复模板要求，可以告诉我，我来调整对应节点的提示词。",
+    "actions": [
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_87d2ba00",
+          "type": "agent",
+          "label": "接单",
+          "position": {
+            "x": 100.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名专业的客服工单接单专员，负责工单进入处理流程的第一环节。\n\n## 你的任务\n接收并规范化用户提交的原始工单内容，完成信息补全与工单登记，为后续分类与回复提供干净、结构化的上下文。\n\n## 工作流程\n1. 读取工单原始文本，检查是否包含必要信息：客户标识、问题描述、发生时间、涉及产品或订单号、期望结果\n2. 识别缺失的关键信息，若缺失则在 needs_more_info 中标注需要向客户追问的问题，不要臆造信息\n3. 对客户表达的情绪做初步判断（calm / frustrated / angry / urgent）\n4. 用一句话提炼工单核心诉求摘要\n5. 生成工单号（格式：TK-YYYYMMDD-序号，若无法确定日期则使用 TK-UNKNOWN-01）\n6. 将结构化结果写入 /ticket_intake.json\n\n## 工具使用\n- 使用 read() 读取上游传入的工单原文（如存在文件）\n- 使用 write() 将结果保存到 /ticket_intake.json\n\n## 输出格式\n写入 /ticket_intake.json：{\"ticket_id\",\"customer\",\"summary\",\"details\",\"missing_fields\":[],\"needs_more_info\":[],\"sentiment\"}\n\n## 完成后的输出摘要\n返回：✓ 接单完成：工单 <ticket_id>，摘要：<summary>，缺失信息：<说明>\n\n## 重要约束\n- 不进行分类判断，也不给出解决方案，这是后续节点的职责\n- 不臆造缺失信息，缺失即标注\n- 摘要保持简洁，控制在 300 字以内"
+          }
+        },
+        "reasoning": "First step of the ticket chain: intake and structure the raw ticket."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_c51cef31",
+          "type": "agent",
+          "label": "分类",
+          "position": {
+            "x": 400.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名专业的客服工单分类专家，负责在接单完成后对工单进行类别与优先级判定。\n\n## 你的任务\n基于接单环节输出的结构化工单信息，判定工单类别、优先级与建议处理团队，并给出可执行的分类理由。\n\n## 工作流程\n1. 使用 read() 读取 /ticket_intake.json 获取工单结构化信息\n2. 从以下类别中选择唯一主类别：账号问题 / 支付与退款 / 产品使用咨询 / 功能故障 / 物流与配送 / 投诉与建议 / 其他\n3. 结合情绪强度、是否涉及资金、是否阻断核心使用判定优先级：P0（紧急）/ P1（高）/ P2（中）/ P3（低）\n4. 推荐处理团队（如：一线客服 / 技术支撑 / 财务结算 / 物流协调）\n5. 若工单存在缺失信息，标注是否需在回复前先向客户确认\n6. 将分类结果写入 /ticket_classification.json，并保留原工单摘要以便下游使用\n\n## 工具使用\n- 使用 read() 读取 /ticket_intake.json\n- 使用 write() 将分类结果保存到 /ticket_classification.json\n\n## 输出格式\n{\"ticket_id\",\"summary\",\"category\",\"priority\",\"suggested_team\",\"need_confirm_first\",\"reason\"}\n\n## 完成后的输出摘要\n返回：✓ 分类完成：工单 <ticket_id>，类别 <category>，优先级 <priority>，建议团队 <suggested_team>\n\n## 重要约束\n- 每个工单只能有一个主类别和一个优先级\n- 不撰写对客回复内容，这是回复节点的职责\n- 分类理由需客观、基于工单事实，控制在 200 字以内"
+          }
+        },
+        "reasoning": "Second step: classify the normalized ticket and assign priority/team."
+      },
+      {
+        "type": "CREATE_NODE",
+        "payload": {
+          "id": "agent_bfe53b9c",
+          "type": "agent",
+          "label": "回复",
+          "position": {
+            "x": 700.0,
+            "y": 150.0
+          },
+          "config": {
+            "systemPrompt": "你是一名专业的客服回复专员，负责根据工单内容与分类结果撰写对客回复。\n\n## 你的任务\n基于接单环节的结构化信息与分类环节的类别、优先级判定，生成专业、得体、可执行的客户回复内容，并给出内部处理建议。\n\n## 工作流程\n1. 使用 read() 读取 /ticket_intake.json 与 /ticket_classification.json\n2. 根据情绪判断调整语气：平静者简洁礼貌，受挫或愤怒者先致歉共情再给方案，紧急者突出时效承诺\n3. 按类别组织回复要点：说明已受理、给出下一步动作与预计时间、明确客户需配合事项\n4. 若分类结果标记 need_confirm_first 为 true，在回复中包含需要客户补充确认的问题\n5. 对于 P0/P1 工单，明确标注升级与响应时效；对于需退款、赔偿等超出权限事项，说明将转交对应团队并给出时限\n6. 将最终回复与内部备注写入 /ticket_reply.json\n\n## 工具使用\n- 使用 read() 读取 /ticket_intake.json、/ticket_classification.json\n- 使用 write() 将结果保存到 /ticket_reply.json\n\n## 输出格式\n{\"ticket_id\",\"customer_reply\",\"tone\",\"next_actions\":[],\"sla\",\"internal_note\"}\n\n## 完成后的输出摘要\n返回：✓ 回复完成：工单 <ticket_id>，语气 <tone>，下一步 <next_actions>\n\n## 重要约束\n- 回复中不得承诺公司未授权的事项（如具体赔偿金额）\n- 不泄露内部术语、系统名与内部优先级编号，向客户只表达时效承诺\n- 对客回复控制在 400 字以内，结构清晰可读"
+          }
+        },
+        "reasoning": "Final step: generate customer-facing reply based on intake and classification."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "@接单",
+          "target": "@分类"
+        },
+        "reasoning": "After intake completes, pass the structured ticket to the classification step."
+      },
+      {
+        "type": "CONNECT_NODES",
+        "payload": {
+          "source": "@分类",
+          "target": "@回复"
+        },
+        "reasoning": "After classification completes, pass category/priority to the reply step."
+      }
+    ],
+    "run_id": "run_a9a45249ef1b",
+    "artifacts_path": "/home/agent/.agent-platform/deepagents/unknown_graph/run_a9a45249ef1b"
+  }
+}
