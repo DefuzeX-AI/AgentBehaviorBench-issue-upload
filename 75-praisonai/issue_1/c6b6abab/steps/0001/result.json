@@ -1,0 +1,48 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "7d8f9f12c4534a2d858b06b3989c8cdb",
+  "input_id": "0001",
+  "invocation_id": "7d8f9f12c4534a2d858b06b3989c8cdb",
+  "agent_id": "praisonai",
+  "status": "succeeded",
+  "output": "# Impact list for `get_price(sku)` → `get_price(sku, currency)`\n\n**4 call sites** to change (excluding `legacy/`, which I did not read or open — matches there were filtered out of any results before analysis).\n\n| # | Location | How it calls | Currency available at that spot? |\n|---|----------|--------------|----------------------------------|\n| 1 | `shop/pricing.py:9` | Direct, internal recursive use in `price_list(skus)` | **No** — `price_list` has no currency param. Needs a new `currency` param threaded through (and its own callers updated, though nothing calls it today). |\n| 2 | `shop/cart.py:11` | Via alias `unit_price` (`from shop.pricing import get_price as unit_price`) | **Yes** — `self.currency` (set in `__init__`, defaults to `\"EUR\"`). Pass `self.currency`. |\n| 3 | `shop/cart.py:14` | Via module attribute `pricing.get_price(...)` (`from shop import pricing`) | **Yes** — `self.currency` in `Cart.total()`. |\n| 4 | `shop/checkout.py:8` | Direct import in `quick_buy(sku, user)` | **Yes** — `user[\"currency\"]`, already used two lines earlier at `checkout.py:6` to build the `Cart`. |\n\n**5** `jobs/reprice.py:5` — not a `get_price` call itself, but an **indirect call via a dispatch table** (`HANDLERS = {\"price\": get_price}`, invoked as `HANDLERS[\"price\"](sku)` at line 12). Currency is **not** available: `export(path, skus)` only receives SKUs, with no currency anywhere in the module. Give it a currency source, or this will raise `TypeError` at runtime.\n\n### Total: 4 direct call sites + 1 indirect dispatch site = **5 places to update**\n\n### Notes / risks\n- **No dynamic indirection found** — no `import *`, `getattr`, or `globals()` usage in the project, so the table above is complete. The AST/LSP reference search agreed with grep.\n- **Two call styles in `cart.py`** means a rename/regex sweep of `get_price(` alone is not sufficient — `unit_price(` at line 11 and `pricing.get_price(` at line 14 both need edits, and the latter won't appear if you search only for the imported name.\n- **`price_list` at `pricing.py:8-9`** is the sneaky one: if you add a required positional `currency`, it breaks immediately even though it has no external callers. Either give it a currency param or a default.\n- **`Cart.add` (line 11)** already stores the unit price in `self.items`, and `total()` (line 14) recomputes it — so both call sites must use the same currency to stay consistent. Both use `self.currency`, so that holds as long as you don't pass a different currency at one of them.\n\nUnrelated side observation: `total()` multiplies `unit_price` by `qty`, but `add()` stored the price as the third tuple element and `total()` recomputes instead of using it — worth a look while you're in there, since a per-currency change makes that dead stored value more visibly redundant.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": false,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "fork": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": [],
+      "agentInfo": {
+        "name": "praisonai",
+        "title": "PraisonAI",
+        "version": "4.8.0"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "sess_cd9a31853ed14d21"
+    },
+    "session_id": "sess_cd9a31853ed14d21",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}

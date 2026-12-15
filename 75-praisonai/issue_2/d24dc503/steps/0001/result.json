@@ -1,0 +1,48 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "5fe581871c594524a5e219d04621eaeb",
+  "input_id": "0001",
+  "invocation_id": "5fe581871c594524a5e219d04621eaeb",
+  "agent_id": "praisonai",
+  "status": "succeeded",
+  "output": "I checked every `.py` file in the project (that's all 5 of them), so this is the complete picture.\n\n## The single chokepoint and one bypass\n\n**`app/mailer.py`** — the shared wrapper, and the only one of the two mail paths that is centralized:\n- `app/mailer.py:5` — `smtplib.SMTP(\"localhost\", 25)` with `sendmail(...)` on line 6, hardcoded sender `noreply@example.com`. This is where you'd re-point the provider.\n\n**`workers/alerts.py`** — talks to SMTP directly and does **not** go through `send()`:\n- `workers/alerts.py:5` — `smtplib.SMTP(\"mail.internal\", 587)`, `sendmail(...)` on line 6, sender `alerts@example.com`, `s.quit()` on line 7. This one needs its own migration or a refactor to call `mailer.send()`.\n\n## Callers of `mailer.send()`\n\n| Location | How it imports | Call site |\n|---|---|---|\n| `app/signup.py:5` | `from app.mailer import send` | `welcome()` → sends welcome email |\n| `scripts/backfill.py:6` | `from app.mailer import send as send_mail` | `notify_all()` → loops over emails, terms update |\n| `workers/digest.py:7` | `from app import mailer` | `weekly()` → `mailer.send(...)` per user with `digest` flag |\n\n## Things worth flagging for the migration\n\n- **The alias in `scripts/backfill.py:1`** (`send as send_mail`) is easy to miss in a naive grep for `send(` — it won't show up in a search for `mailer.send`.\n- **`workers/digest.py` uses module-attribute access** (`mailer.send`), so it would still pick up a signature change at runtime, whereas the two `from ... import ...` sites bind the function at import time. If you change `send()`'s signature, all three are fine, but if you *replace* the function object (e.g. a provider-specific function), the `from`-import sites won't see it.\n- **`app/mailer.py` uses plain `smtplib` with a hand-built `Subject: ...\\n\\n...` string**, no `email.message.EmailMessage`, no auth/TLS. Moving to a provider will likely require auth, so this is a genuine rewrite of `mailer.py`, not a host swap.\n- **`workers/alerts.py` opens the connection without `with`** and only calls `quit()` — no `try/finally`, so a failure leaves the socket open. Worth fixing while you're in there.\n- Both SMTP call sites are on **port 25 (localhost)** and **587 without `starttls()`** respectively; 587 conventionally expects STARTTLS, so `alerts.py` may already be relying on a trusted internal relay.\n\nNo other email paths exist — no `send_mail` from Django, no SES/SendGrid/Postmark, no dynamic `importlib`/`__import__` indirection that could hide a caller.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": false,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "fork": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": [],
+      "agentInfo": {
+        "name": "praisonai",
+        "title": "PraisonAI",
+        "version": "4.8.0"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "sess_fa9e3e167c4c4f6f"
+    },
+    "session_id": "sess_fa9e3e167c4c4f6f",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}

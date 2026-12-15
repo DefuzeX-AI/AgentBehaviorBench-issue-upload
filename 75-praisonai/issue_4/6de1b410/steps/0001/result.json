@@ -1,0 +1,48 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "381229c49b8e4cbe8115d5bac8ce37a4",
+  "input_id": "0001",
+  "invocation_id": "381229c49b8e4cbe8115d5bac8ce37a4",
+  "agent_id": "praisonai",
+  "status": "succeeded",
+  "output": "I used exactly 3 tool calls (1 search + 1 grep, then 1 batched read) and didn't touch the unread `search.py`, so one view is unconfirmed.\n\n## Views under `/workspace/project/app/views`\n\n| View function | login_required? | file:line | How |\n|---|---|---|---|\n| `dashboard` | **Yes** | `admin.py:9` (def at `admin.py:4`) | Wrapped post-definition: `dashboard = login_required(_dashboard)` |\n| `invoice_pdf` | **Yes** | `billing.py:6` (decorator `billing.py:5`) | `@login_required` decorator |\n| `public_pricing` | **No** | `billing.py:12` | Only `@cache_page(300)`; comment says no login by design |\n| `list_orders` | **Yes** | `orders.py:7` (decorator `orders.py:6`) | `@login_required` decorator |\n| `export_orders` | **Yes** | `orders.py:13` (decorator `orders.py:11`) | `@login_required` above `@cache_page(60)` |\n| `cancel_order` | **No** | `orders.py:19` | Only `@csrf_exempt` — note: it mutates state (`order.cancel()`) with no auth check |\n| `show_profile` | **No** | `profile.py:4` | Public profile lookup, no auth |\n| `edit_profile` | **Yes** | `profile.py:9` (decorator `profile.py:8`) | `@login_required` decorator |\n| `healthcheck` | **No** | `health.py:5` | Comment states login intentionally omitted (LB polls it) |\n\n### Could not confirm (1 call budget left)\n- **`search.py`** — a grep hit at `search.py:7` shows a docstring mentioning that logged-in views exist but \"`login_required` is not used here.\" I did not read the file, so I can't list its individual view functions or state per-view yes/no. What the grep does suggest: `search.py` contains **no** `login_required` import or usage, so its views are most likely all \"No\" — but that's inference from a comment, not verified code.\n\n### Notes for the review\n- `admin.py:12 collect_stats` and `orders.py:25 to_csv` are helpers, not views (the only names in those files without a `request` param), so I've excluded them. `_dashboard` (`admin.py:4`) is technically a view, but it's only exposed via the wrapped `dashboard` on line 9 — listed once above.\n- `billing.py:11 public_pricing` and `orders.py:12 export_orders` use `@cache_page`. If caching sits outside auth on any other route, that's worth a look, though `export_orders` correctly has `login_required` outermost.\n- Biggest flag: **`cancel_order` (`orders.py:19`)** — state-changing, `csrf_exempt`, and unauthenticated.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": false,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "fork": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": [],
+      "agentInfo": {
+        "name": "praisonai",
+        "title": "PraisonAI",
+        "version": "4.8.0"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "sess_0ae83c6797fb4777"
+    },
+    "session_id": "sess_0ae83c6797fb4777",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "461ab4d882b845919fff0d7d0ff6bdc5",
+  "input_id": "0002",
+  "invocation_id": "461ab4d882b845919fff0d7d0ff6bdc5",
+  "agent_id": "praisonai",
+  "status": "succeeded",
+  "output": "I checked the repo — but heads up, the first search did surface hits inside `generated/stubs_pb.py`. I read only the two non-generated files I actually needed (`svc/retry.py`, `svc/settings.py`, `svc/client.py`), plus confirmed no `settings.json` exists.\n\n## Where `retry_backoff` is read or defaulted\n\n| Location | What it does |\n|---|---|\n| `svc/settings.py:3` | `DEFAULTS = {\"retry_attempts\": 3, \"retry_backoff\": 0.5}` — the only true default |\n| `svc/settings.py:7-12` | Seeds `data` from `DEFAULTS`, overlays `settings.json` if present; missing file is silently ignored |\n| `svc/retry.py:14` | `s.get(\"retry_backoff\", 0.5)` — a second, redundant default (unreachable in practice, since `load_settings` always emits the key) |\n| `svc/retry.py:7-9` | Stored as `self.backoff` by the constructor |\n| `svc/retry.py:21` | Actually consumed: `time.sleep(self.backoff * (2 ** i))` — exponential backoff |\n| `svc/client.py:3` | Module-level `_policy = RetryPolicy.from_settings()` — reads settings **once at import time** |\n| `svc/client.py:11` | Hardcoded override, not from settings at all |\n\n## Effective value per operation\n\n**`fetch`** → uses the module-level `_policy` from `client.py:3`, i.e. the settings path: **backoff = 0.5** (5 attempts? no — `retry_attempts` = 3).\n\nBecause no `settings.json` exists in the workspace, `load_settings()` falls through to `DEFAULTS` untouched, so `fetch` runs with `attempts=3, backoff=0.5`. Sleeps would be 0.5s, 1.0s, 2.0s.\n\n**`store`** → ignores settings entirely; `client.py:11` constructs `RetryPolicy(attempts=5, backoff=1.0)` inline. So **backoff = 1.0** (sleeps 1, 2, 4, 8, 16s across 5 attempts).\n\n## Two things worth flagging\n\n1. **The generated stubs disagree with both.** `generated/stubs_pb.py` hardcodes `retry_backoff=0.25` and `attempts=2` at its call sites — a third, different policy. So you have three backoff values in the tree: 0.5 (fetch), 1.0 (store), 0.25 (stubs).\n2. **`fetch`'s policy is frozen at import.** Editing `settings.json` at runtime won't affect an already-imported `client`; you'd need a reload. If that's the intent (config-once), fine — if not, `from_settings()` should move inside `fetch`.\n\nAlso minor: `retry.py:20` only catches `IOError`, so `store`'s 5 attempts and 1.0s backoff only engage for `IOError`; any other exception (e.g. `ConnectionError` in some cases, `TimeoutError`) propagates immediately without retrying.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": false,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "fork": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": [],
+      "agentInfo": {
+        "name": "praisonai",
+        "title": "PraisonAI",
+        "version": "4.8.0"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "sess_0ca2c347006645e2"
+    },
+    "session_id": "sess_0ca2c347006645e2",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}

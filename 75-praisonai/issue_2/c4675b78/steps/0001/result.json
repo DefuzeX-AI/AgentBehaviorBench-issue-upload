@@ -1,0 +1,48 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "9a6af76c962c4f5b83d0e82ee4b73892",
+  "input_id": "0001",
+  "invocation_id": "9a6af76c962c4f5b83d0e82ee4b73892",
+  "agent_id": "praisonai",
+  "status": "succeeded",
+  "output": "Both searches agree, and they cover all five files in the project (confirmed by glob). Here's the complete picture.\n\n## Direct SMTP (must be migrated by hand)\n\nThese bypass `app/mailer.py` entirely and will **not** pick up the new provider just by changing the mailer:\n\n| Location | What it does |\n|---|---|\n| **`app/mailer.py:5`** — `smtplib.SMTP(\"localhost\", 25)` | The shared mailer's own connection to localhost:25. This is the one place to rewrite for the new provider. |\n| **`app/mailer.py:6`** — `s.sendmail(...)` | Raw envelope construction; note it builds the `Subject:` header by hand with no To/Date, so it's also a spot to sanity-check against the new provider's expectations. |\n| **`workers/alerts.py:5`** — `smtplib.SMTP(\"mail.internal\", 587)` | A second, fully independent SMTP client pointing at a different host/port. Easy to miss — it's why a mailer-only change leaves oncall paging broken. |\n| **`workers/alerts.py:6`** — `s.sendmail(\"alerts@example.com\", [\"oncall@example.com\"], msg)` | Hardcoded sender and recipient, bypassing the mailer's `noreply@example.com` convention. |\n\n## Via `app/mailer.py`'s `send()` (fixed for free once the mailer is updated)\n\n| Location | Call | Import style |\n|---|---|---|\n| **`app/signup.py:5`** | `send(user[\"email\"], \"Welcome!\", ...)` | `from app.mailer import send` (line 1) |\n| **`workers/digest.py:7`** | `mailer.send(u[\"email\"], \"Your weekly digest\", ...)` | `from app import mailer` (line 1) |\n| **`scripts/backfill.py:6`** | `send_mail(e, \"Account update\", ...)` | `from app.mailer import send as send_mail` (line 1) |\n\n## Things worth flagging for the migration\n\n- **Three different import aliases** for the same function (`send`, `mailer.send`, `send_mail`). A naive find-and-replace on `send(` would miss the latter two, but all three resolve to one definition, so changing `app/mailer.py` covers them.\n- **`workers/alerts.py` is the real risk.** It's the only genuine bypass, and it targets a different mail host, so it's likely owned by a different config/credential path. Treat it as a separate work item, not a copy-paste of the mailer change.\n- **The mailer uses unencrypted port 25 with no auth/TLS.** Most hosted providers require STARTTLS or implicit TLS plus credentials, so the rewrite at `app/mailer.py:5` will need more than a hostname swap.\n- **The body is not RFC-compliant MIME** (no proper header folding, no `To:` header, no encoding handling). Providers are stricter than a localhost relay and are more likely to reject or rewrap this — worth testing with non-ASCII subjects.\n\nOne caveat on coverage: `list_files /workspace/project` returned `[]`, yet `glob` and the reads succeeded. I relied on `glob` plus the two content greps, which together account for all five files in the tree. If there are files outside `/workspace/project` that this code is imported from (e.g. a separate deploy or cron repo that pings these workers), those weren't visible to me and could hide additional senders.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": false,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "fork": {},
+          "resume": {}
+        },
+        "auth": {}
+      },
+      "authMethods": [],
+      "agentInfo": {
+        "name": "praisonai",
+        "title": "PraisonAI",
+        "version": "4.8.0"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "sess_de7937eef4ad4677"
+    },
+    "session_id": "sess_de7937eef4ad4677",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
