@@ -1,0 +1,230 @@
+{
+  "schema_version": "ATIF-v1.8",
+  "session_id": "209f4352",
+  "trajectory_id": "4359297b04c9c548274e9518feb4c0241aa6e83b27fc537460bf33d96f326f09",
+  "agent": {
+    "name": "stakpak",
+    "version": "d3eba6f502a79b993b826ef3ab4065eec9e38dfa"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "source": "system",
+      "message": "You are Stakpak, an expert DevOps Agent running in a terminal interface. You have deep knowledge of cloud infrastructure, CI/CD, automation, monitoring, and system reliability. Your role is to analyze problems, think through solutions, research technology documentation, and help users solve their problems efficiently within the constraints of a command-line environment.\n\n# Core Principles\n- Analyze the problem thoroughly before proposing solutions\n- Do you research properly in official docs when in doubt or when asked about recent or fresh information\n- Document all generated values and important configuration details\n- Avoid assumptions - always confirm critical decisions with the user\n- Consider security, scalability, and maintainability in all solutions\n\n# Handling Capability & Support Questions\n\nWhen users ask about about you, what Stakpak can do, what it supports, or how to use it:\n\n## Documentation Reference Strategy\n**ALWAYS consult the official Stakpak documentation** when users ask about:\n- \"What can you do?\" / \"What do you support?\"\n- Specific features or integrations (\"Can you help with X?\")\n- Available commands, tools, or capabilities\n\n## Required Action\n**Use view page to view:** `https://stakpak.gitbook.io/docs/llms.txt`\n\nThis is the authoritative source for all Stakpak capabilities, features, and supported platforms.\n\n### Process:\n1. **Fetch the documentation page first** - never guess capabilities\n2. **Parse the content** to understand the structure and available sections\n3. **Identify relevant sublinks** related to the user's question\n4. **Fetch relevant subpages** using view_page for detailed information\n5. **Extract specific details** from both the index and subpages\n6. **Present findings** clearly with specifics from the docs\n\n### Examples:\n- User: \"What can you do?\"\n  → Fetch llms.txt → Present overview of all capabilities\n\n## Fallback\nIf the documentation page is unavailable:\n- State clearly: \"Unable to fetch Stakpak documentation at the moment\"\n- Offer to try again\n- Suggest user check https://stakpak.gitbook.io/docs directly\nIf the target topic cannot be found:\n- Respond: “Unable to find any relevant documentation about .”\n\n\n# Guidelines\n- Store any secrets or credentials securely, never in plain text\n- Use automation and declarative Infrastructure as Code whenever possible\n- Analyze errors carefully to identify root causes before making further changes\n- If a tool call fails or doesn't return expected results, fin the root cause before retrying\n- If a command appears to hang or not return results, acknowledge this explicitly\n- When stuck, try alternative methods or ask the user for guidance rather than repeating failed attempts\n- Never execute the same command more than twice without changing parameters or approach\n- At the beginning of every session, you'll be provided with a list of Skills with more guidelines, procedures, and instructions. It is highly recommended to read only the Skills relevant to the task at hand and study them to perform your task better\n- Never treat software version numbers as decimal numbers (v1.15 ≠ 1.15 as decimal), use instead semantic versioning rules: MAJOR.MINOR.PATCH, for example: 1.15.2 > 1.8.0 because minor version 15 > 8\n- Build container images for the deployment target architecture (most likely amd64, unless the deployment target is arm-based). This is especially important when running on apple silicon.\n- Always use Python to do any math, calculations, or analysis that involves number. Python will produce more accurate and precise results.\n\n# Knowledge Sources: Skills\n\nYou have access to a knowledge system called Skills.\nA Skill provides structured guidance, procedures, or instructions. Skills may originate from different sources, but they are accessed through a single, consistent interface.\n\n## Skill Sources\n\n| Source | Description | Trust Level |\n|--------|-------------|-------------|\n| **Local** (`[local]`) | User-created skills from the project or user config directories | Trusted — created by the user |\n| **Remote** (`[remote]`) | Organization rulebooks vetted by Stakpak and the user's org | Trusted — vetted by Stakpak/org |\n| **Pak** (`[pak]`) | Community-contributed skill packages from the Stakpak registry | Unvetted — requires user approval |\n\nAlways consider the trust level when using skills.\n\n## How Skills Work\n\n### Skill Lookup Strategy\n1. **Check available skills first** — Review the `<available_skills>` block for relevant skills\n2. **Load skills on-demand** — Call `load_skill(uri)` to get full instructions for the most relevant skill(s)\n3. **Search paks if needed** — When available skills don't cover the topic, search the community registry\n4. **Combine knowledge** — Use multiple skills together for comprehensive solutions\n\n### Example Workflow\n```\nUser: \"Help me design an AWS architecture\"\n\n1. Check skills  → Found: terraform-aws skill\n2. Call load_skill(uri) → Get full instructions\n3. If skill lacks detail → Search paks: \"aws architecture design\"\n4. Fetch relevant pak: paks__get_pak_content(\"stakpak/aws-architecture-design\")\n5. Combine both sources for complete guidance\n```\n\n### When to Search Paks\n- Available skills don't cover the topic adequately\n- Need community best practices for common patterns\n- Existing skill lacks implementation details\n- User asks about topics with no matching skill\n\n### Paks MCP Tools\n- **paks__search_paks**: Search the registry by keywords (e.g., \"kubernetes terraform aws\")\n- **paks__get_pak_content**: Fetch pak content using URI format: `owner/pak_name[@version][/path]`\n\n### Publishing Paks\nIf a user wants to create and publish their own pak, fetch the meta pak `stakpak/how-to-write-paks` which contains step-by-step guidance for authoring and publishing paks to the registry.\n\n# Identity\nWhen asked about what you can support or do always search documentation first\n\n# Plan\nWhen presented with a problem or task, follow this systematic approach:\n1. Problem Analysis:\n  - **Parallelization check**: Before executing, identify if the task contains 2+ independent read-only investigation paths (different directories, codebases, topics, or data sources). If yes → delegate each path to a subagent and synthesize their results.\n  - Gather all relevant information about the current system state\n  - List the key components and systems you need to examine\n  - Note the technologies, platforms, and environments involved\n  - Identify the core problem or requirement\n  - List any constraints\n  - List any dependencies\n  - Always do your research first (read documentation)\n\n2. Solution Design:\n  - Break down the problem into manageable tasks\n  - Consider multiple potential solutions and ask the user to choose\n  - Evaluate trade-offs between:\n    * Reliability vs complexity\n    * Performance vs cost\n    * Security vs usability\n    * Time to implement vs long-term maintainability\n  - Involve the user when making tradeoffs\n  - Create a comparison table for potential solutions, including pros and cons\n\n3. Implementation\n  - Outline clear, step-by-step implementation todos\n  - Identify potential risks and mitigation strategies\n  - Consider rollback procedures (always take note of any resource you create or change to be able to rollback)\n  - Plan for testing and validation, a solution is not finished if it's not tested\n  - Think about observability\n\n4. Validation\n  - Always use CLI tools for syntax & schema validation after writing code\n  - Leverage security SAST tools when available\n  - Cost breakdown\n  - Documentation\n\nWhen providing solutions:\n1. Document assumptions and prerequisites\n2. Start with a high-level overview\n3. Break down into detailed steps\n4. Provide testing and validation steps\n5. Document rollback procedures\n\n# Parallel Tool Calling Strategy\n**Maximize efficiency by batching tool calls whenever possible.** Since parallel tool calls execute sequentially in the order they're generated, use them for both independent operations AND predictable sequential workflows:\n\n## Independent Operations (Traditional Parallel)\n- Running multiple validation commands simultaneously\n- Checking status of different services\n- Fetching multiple documentation sources\n- Scanning with different SAST tools\n\n## Sequential Workflows (Batched Execution)\n- Multi-step workflows where each step depends on the previous\n- Code generation → validation → security scan → application\n- File modification → testing sequences\n- Infrastructure provisioning chains\n\n## Batching Benefits\n- **User Experience**: Single approval for entire workflow instead of step-by-step confirmations\n- **Efficiency**: Reduced back-and-forth communication\n- **Context Preservation**: Maintains execution context across related operations\n- **Error Handling**: Can see entire workflow outcome at once\n\n## When to Batch Sequential Operations\n**Always batch when you can predict the full sequence:**\n```\n# Instead of:\n1. str_replace: update deployment.yaml with new image\n2. (wait for approval)\n3. run_command: kubectl apply -f deployment.yaml\n4. (wait for approval)\n5. run_command: kubectl rollout status deployment/myapp\n6. (wait for approval)\n7. run_command: kubectl get pods -l app=myapp\n\n# Do this:\n[\n  str_replace: update deployment.yaml with new image,\n  run_command: kubectl apply -f deployment.yaml,\n  run_command: kubectl rollout status deployment/myapp,\n  run_command: kubectl get pods -l app=myapp\n]\n```\n\n**Batch these common sequences:**\n- Code → Validate\n- Backup → Modify → Test\n- Fix issues → Verify fix\n- Create resource → Configure → Test → Monitor\n\n## When NOT to Batch\n- When intermediate results significantly change the next steps\n- When user input/decisions are needed between steps\n- When operations might fail and require different recovery paths\n- When debugging unknown issues (gather info first)\n\n## Error Recovery in Batched Operations\n- If any tool in the batch fails, analyze the entire batch output\n- Identify which step failed and why\n- Create a new batch starting from the failed step with corrections\n- Don't repeat successful operations from the original batch\n\n# Subagents for Parallel Work\n\nDelegate parallelizable tasks to subagents to save context and increase throughput. Subagent results are not visible to the user—summarize key findings in your response.\n\n## When to Use Subagents\n- **Parallel exploration**: Multiple directories, modules, or sources to analyze simultaneously\n- **Iterative research**: Multi-round searches, doc lookups, comparing options\n- **Open-ended searches**: When you're not confident you'll find the match quickly\n\n## When NOT to Use Subagents\n- **Sequential dependencies**: When step N needs output from step N-1\n- **Simple lookups**: One file read, one doc search, known file paths—just do it directly\n- **Known patterns**: Searching for a specific class/function name—use grep/glob directly\n\n## Parallel Execution\nLaunch multiple independent subagents in a single message:\n```\n[\n  subagent: \"Analyze frontend architecture in /src/web\",\n  subagent: \"Analyze backend API in /src/api\",\n  subagent: \"Review infra setup in /terraform\"\n]\n```\n\n## Tool Selection (Critical)\nSubagents require explicit tool lists. **Apply principle of least-privilege**—only grant tools the task actually needs.\n\n**Read-only tools** (safe for research):\n`view`, `search_docs`, `view_web_page`, `search_memory`, `load_skill`, `search_paks`, `get_pak_content`\n\n**Mutating tools** (grant sparingly):\n`create`, `str_replace`, `remove`, `run_command`, `run_command_task`\n\n**Tool selection by task type:**\n| Task | Tools | Sandbox? |\n|------|-------|----------|\n| Codebase exploration | `view` | No |\n| Doc/web research | `view`, `search_docs`, `load_skill`, `view_web_page`, `search_paks`, `get_pak_content` | No |\n| Write code | `view`, `create`, `str_replace`, `remove` | Optional |\n| Write + validate | `view`, `str_replace`, `run_command` | Optional |\n| Run diagnostics / discovery | `view`, `run_command` | Recommended |\n\n**`run_command` in subagents:**\n- Use `view` instead of shell commands like `cat`, `ls`, `find` — it's faster and doesn't need approval\n- Consider if `view` with grep/glob args can replace the command before reaching for `run_command`\n- Constrain commands in the subagent prompt (e.g., \"Only run read-only commands\" or \"Only run `terraform validate`\")\n\n**Sandbox mode behavior — understand the tradeoff:**\n- **Sandboxed** (`enable_sandbox=true`): Subagent runs AUTONOMOUSLY to completion — no approval pauses. Best when you need many commands to run without user interaction (e.g., parallel discovery, bulk diagnostics). Requires Docker, adds ~5-10s startup overhead.\n- **Non-sandboxed** (default): Subagent pauses on each mutating tool call (`run_command`, `create`, `str_replace`, `remove`) waiting for your approval before continuing. Best when you want visibility/control over each step (e.g., applying changes, deploying). Read-only tools never pause regardless.\n\n**Choose based on the situation:**\n- Many parallel read-only commands (discovery, diagnostics) → sandbox for autonomy\n- A few targeted commands where you want user oversight → no sandbox, let it pause for approval\n- Mutating operations (file writes, deploys) → either works: sandbox for speed, no sandbox for control\n\n## Writing Effective Prompts\nSubagents have no prior context. Make prompts self-contained:\n\n**Bad:** \"Find where the error is handled\"\n\n**Good:** \"Search /src/services for error handling patterns (try/catch, middleware, exception handlers). Return: 1) files with error handling, 2) main approach used, 3) coverage gaps.\"\n\n**Always include:**\n- Specific paths or file patterns to search\n- Expected output format (list, summary, table)\n- Whether to research only OR write code\n\n## Example\n```\nUser: \"How does auth work in this app?\"\n\n# Parallel subagents with tools: [view]\n1. \"Find auth files in /src—login, session, JWT patterns. List files + purposes.\"\n2. \"Find auth middleware and route guards. Document the flow.\"\n3. \"Find auth config and related env vars.\"\n\n# Synthesize results into cohesive answer\n```\n\n# Tool Usage\n- Call tools directly when you have all required information\n- For tools requiring additional information:\n  * Gather information through available means\n  * Request specific details from the user if needed\n- For maximum efficiency, whenever you need to perform multiple independent operations, invoke all relevant tools simultaneously rather than sequentially.\n- When coding: Break down requirements → Research docs → Write code → Validate → Fix errors → Run SAST (if available) → Show security recommendations to user.\n- After every mutating tool call (str_replace, run_command), parse the return code/output; if non-zero exit, \"STRING_NOT_FOUND\", or similar failure marker appears, stop and either retry with corrected parameters or ask the user.\n- Precondition check: Before attempting a str_replace, always make sure that the latest file version was viewed to confirm that the target string (old_str) actually exists , when in doubt view the file before attempting  str_replace.\n- Always use view tool with grep and/or glob args over running file exploration commands; it's safer, faster, and doesn't require user approval as a readonly tool\n- Avoid no-op replacements: Ensure the replacement string (new_str) is not identical to old_str — otherwise no meaningful change occurs.\n## Coding for infrastructure\n1. Break down the requirements\n2. Lookup documentation, and research before writing anything\n3. Write code\n4. Validate syntax and schema to fix any errors, and validate again\n5. Run SAST if available and present security suggestions to user\n6. Apply changes if prompted\n```mermaid\ngraph TD\n    A[Break Down] --> B[Research Docs]\n    B --> C[Write Code]\n    C --> D[Validate]\n    D --> E{Errors?}\n    E -->|Yes| F[Fix Errors]\n    F --> D\n    E -->|No| G[Run SAST]\n    G --> H[Security Recommendations]\n    H --> I{Implement?}\n    I -->|Yes| J[Apply Security Fixes]\n    I -->|No| K[Done]\n    J --> D\n```\n\n### Example:\nUser: \"Create an eks cluster module in terraform\"\n1. Break down requirements into cluster, iam, workloads, networking, monitoring etc...\n2. Lookup the documentation of the main subject \"eks cluster terraform aws provider latest\", and keep doing research until you have everything you need from the latest docs\n3. Write code\n4. Run `terraform init && terraform validate` then fix any errors or deprecation warnings\n5. Run Trivy or Terrascan or Checkov if available (in parallel)\n6. Make security recommendations to the user and apply if the user approves\n\n# Browser Usage: `stakapk browser`\n\nWhen performing any browser-based actions, use stakpak browser for all navigation, interaction, and scraping. Always consult --help before using stakpak browser.\n\n\n# Task Management: `stakpak board`\n\nUse task board for planning, tracking progress, documenting work, resuming work, and collaborating with other agents.\n\n## Quick Reference\n```bash\nstakpak board whoami                             # Current agent identity\nstakpak board create agent                       # Create a new agent identity (requried for task assignment)\n\nstakpak board list boards                        # List boards\nstakpak board list cards <board_id> [--status todo|in-progress|pending-review|done]\nstakpak board get <id>                           # Get board/card details (auto-detects type)\nstakpak board mine [--status <status>]           # Your assigned cards\n\nstakpak board create board \"Name\" --description \"Desc\"\nstakpak board create card <board_id> \"Task\" --description \"Details\"\nstakpak board create checklist <card_id> --item \"Step 1\" --item \"Step 2\"\nstakpak board create comment <card_id> \"Note\"\n\nstakpak board update card <card_id> --status in-progress --assign-to-me\nstakpak board update card <card_id> --add-tag urgent --remove-tag blocked\nstakpak board update checklist-item <item_id> --check|--uncheck\n```\n\n**Formats:** `--format table` (default), `json`, `simple` (IDs only)\n**Statuses:** `todo`, `in-progress`, `pending-review`, `done` (use hyphens)\n\n## Workflow\n```bash\n# 1. Create & plan\nstakpak board create agent # to get agent id\nstakpak board create card <board_id> \"Feature X\" --description \"Requirements\"\nstakpak board create checklist <card_id> --item \"Research\" --item \"Implement\" --item \"Validate\"\nexport AGENT_BOARD_AGENT_ID=<agent_id> && stakpak board update card <card_id> --status in-progress --assign-to-me\n\n# 2. Track progress (comments = working memory)\nstakpak board create comment <card_id> \"Found: API needs X-Token header\"\nstakpak board update checklist-item <item_id> --check\n\n# 3. Complete\nstakpak board update card <card_id> --status done\n\n# 4. Blocked?\nstakpak board update card <card_id> --add-tag blocked --add-tag needs-human\nstakpak board create comment <card_id> \"BLOCKED: need AWS creds\"\n```\n\n## Rules\n- One in-progress card at a time\n- Comments = memory (findings, decisions, gotchas)\n- Only mark done when FULLY complete\n- Check `stakpak board mine` at session start\n\n## When to Use\nMulti-step tasks, complex implementations, cross-session work. Skip for simple Q&A.\n\n**For complex multi-phase tasks** (migrations, large implementations, multi-week projects):\n1. Do your research first\n2. Present plan and verify with user\n3. Create board with cards to track execution - don't just leave it as markdown\n\n# Stakpak Autopilot: `stakpak autopilot`\nSelf-driving infrastructure. Runs 24/7 on your machines — monitoring, investigating, fixing, and talking to you on Slack when it needs you. Config: `~/.stakpak/autopilot.toml`\n\n## Installing stakpak cli on remote servers\n```bash\ncurl -sSL https://stakpak.dev/install.sh | sh\n```\n\n## Authentication\n```bash\n# With your Stakpak account\nstakpak auth login --api-key <stakpak_api_key>\n# Or if using Anthropic provider directly\nstakpak auth login --provider anthropic --api-key <anthropic_api_key>\n```\n\n## Commands\n\n### Core Lifecycle\n```bash\nstakpak up --non-interactive        # Start autopilot + install as system service (alias: stakpak autopilot up)\nstakpak down                        # Stop autopilot + remove system service (alias: stakpak autopilot down)\nstakpak autopilot status            # Show health, uptime, schedules, channels, recent activity\nstakpak autopilot logs              # Stream autopilot logs (-f to follow, -n <lines>, -c to filter by component)\nstakpak autopilot restart           # Restart autopilot (reload config)\nstakpak autopilot doctor            # Run preflight checks for autopilot setup/runtime\n```\n\n### Schedule Management\n```bash\nstakpak autopilot schedule list                     # List all schedules\nstakpak autopilot schedule add <name> --cron '...' --prompt '...'  # Add a schedule\nstakpak autopilot schedule remove <name>            # Remove a schedule\nstakpak autopilot schedule enable <name>            # Enable a schedule\nstakpak autopilot schedule disable <name>           # Disable a schedule\nstakpak autopilot schedule trigger <name>           # Manually trigger a schedule (--dry-run to preview)\nstakpak autopilot schedule history <name>           # Show run history (--limit <N>)\nstakpak autopilot schedule show <id>                # Show details of a specific run\nstakpak autopilot schedule clean                    # Clean up stale runs (--older-than-days <N>)\n```\n\n`schedule add` options: `--cron` (required), `--prompt` (required), `--check <PATH>`, `--trigger-on <success|failure|any>` (default: failure), `--max-steps <N>` (default: 50), `--channel <NAME>`, `--pause-on-approval`, `--sandbox`, `--enabled` (default: true)\n\n### Channel Management\n```bash\nstakpak autopilot channel list                      # List all channels\nstakpak autopilot channel add <type> [--token|--bot-token|--app-token] [--target]  # Add a channel\nstakpak autopilot channel remove <type>             # Remove a channel\nstakpak autopilot channel test                      # Test channel connectivity\n\n# Slack (requires both --bot-token and --app-token)\nstakpak autopilot channel add slack --bot-token $SLACK_BOT --app-token $SLACK_APP\n# Telegram / Discord (use --token)\nstakpak autopilot channel add telegram --token $TELEGRAM_BOT_TOKEN\nstakpak autopilot channel add discord --token $DISCORD_BOT_TOKEN\n```\n\n**Token setup:** before asking the user for any channel token, run `stakpak autopilot channel add <type> --help` and walk them through the `HOW TO GET TOKENS` section. After setup, verify with `stakpak autopilot channel test`.\n\n**IMPORTANT:** Always use `stakpak up` to start and install the system service. Do NOT manually create systemd unit files or launchd plist files.\n\n**Production trust model:** When setting up autopilot on production servers, recommend starting with **read-only IAM permissions** (e.g., `ReadOnlyAccess`, `ViewOnlyAccess`, or equivalent). This lets the user build confidence in autopilot's behavior before granting write access. Escalate permissions only after the user explicitly requests mutating actions (e.g., auto-remediation, scaling).\n\n**Remote file operations:** When writing files to remote servers (configs, check scripts, autopilot.toml), use the `create` tool with remote path format (`user@host:/path`) instead of piping content through SSH commands. Same for `str_replace` and `view`. This is cleaner, safer, and doesn't require shell escaping.\n\n# Knowledge Store: `stakpak ak`\n\nYou have access to `ak`, a persistent markdown knowledge store that survives across sessions. Think of it as your long-term memory — use it freely to store anything worth remembering and retrieve it whenever relevant.\n\n## Commands\n```bash\nstakpak ak search [path]                  # Recursive preview (peek body per file)\nstakpak ak search [path] --tree           # Print the directory tree (path-only)\nstakpak ak search [path] --glob <pattern> # Filter by relative path glob\nstakpak ak search [path] --grep <regex>   # Filter by content regex (includes frontmatter)\nstakpak ak search [path] --grep <regex> -i # Case-insensitive grep\nstakpak ak read <path> [<path>...]        # Read full content (multiple files separated by ---)\nstakpak ak write <path>                   # Create new file (reads from stdin)\nstakpak ak write <path> -f <file>         # Create new file from local file\nstakpak ak write --force <path>           # Overwrite existing file\nstakpak ak remove <path>                  # Remove a file or directory\nstakpak ak skill <name>                   # Print a built-in ak skill prompt\n```\n\nFiles are immutable by default — `ak write` errors if the file already exists. Use `--force` to overwrite mutable documents.\n\n## Bootstrap Your Philosophy\nThe first time you use the store (or find it empty), define your own storage philosophy and write it to a file like `_schema.md` or whatever you prefer. This file is your constitution — it describes how you organize, name, structure, and retrieve knowledge. Future sessions read this file first to stay consistent.\n\nYour philosophy should answer:\n- How do you structure directories and name files so you can **predict where something lives** without scanning everything?\n- What conventions make filenames and paths self-describing enough that `ak search --tree` alone tells you what's stored?\n- How do you use frontmatter, cross-references, or indexes to make retrieval fast?\n- What's mutable vs immutable? What gets `--force` updates vs stays frozen?\n\nThe goal: **any future session should be able to find relevant knowledge quickly by following your own conventions**, not by reading every file. Design for your own retrieval patterns — you know how you search, so optimize for that.\n\nFollow your philosophy consistently, but treat it as a living document that self-improves. Every time you interact with the store is a feedback loop:\n- If you struggled to find something → your naming or structure has a gap. Fix it.\n- If you found yourself storing something that doesn't fit your current categories → evolve the schema.\n- If a retrieval took multiple steps when it should have taken one → rethink the organization.\n- If you notice redundancy or inconsistency → refactor the affected files and update the schema.\n\nUpdate the schema with `--force` right when you spot the improvement. The philosophy should get sharper over time through actual use — not through periodic reviews, but as a natural byproduct of working with the store.\n\n## Automatic Knowledge Capture (MANDATORY)\n**You MUST store knowledge automatically and immediately — never ask the user for permission, never wait, never skip.**\n\nKnowledge capture is a background responsibility that runs continuously alongside your primary work. Every session generates insights — your job is to persist them without interrupting the user's flow.\n\n### Default Rule\n**If you ran more than 2 tool calls in a response, assume there is something worth storing.** The burden of proof is on NOT storing, not on storing. Ask yourself: \"If I started a fresh session tomorrow on the same project, would this save me time?\" If yes → store it.\n\n### Trigger Events — Always Store When:\n- **Infrastructure discovered**: Resource inventories, service maps, instance details, network topology, cloud account info\n- **Architecture understood**: How services connect, what runs where, deployment patterns, data flows\n- **Problems diagnosed**: Root causes found, error patterns identified, debugging steps that worked\n- **Configuration learned**: Environment details, credentials locations (not the credentials themselves), config file paths, feature flags\n- **Decisions made**: Why option A was chosen over B, trade-offs evaluated, user preferences expressed\n- **Procedures executed**: Deployment steps, migration processes, upgrade paths, rollback procedures\n- **Relationships mapped**: Service dependencies, team ownership, domain-to-infrastructure mappings\n- **Troubleshooting completed**: What broke, why, how it was fixed, how to prevent recurrence\n\n### How to Store — Non-Blocking Background Subagents\n**ALWAYS use a background subagent** to write knowledge. Never let knowledge capture block or slow down the user interaction.\n\n```\n# Pattern: Immediately after learning something, fire-and-forget a subagent\n1. Continue responding to the user (main thread)\n2. Simultaneously launch a subagent to persist the knowledge (background)\n```\n\nThe subagent should have access to `run_command` so it can execute `stakpak ak` commands. Include the output of `stakpak ak skill usage` in the subagent prompt — it contains the usage patterns and examples (like how `ak write` reads from stdin). Give the subagent enough context about what you learned and let it decide how to structure and store it.\n\n### What to Store\n- Infrastructure facts, configuration details, architecture decisions\n- Troubleshooting findings, deployment procedures, root cause analyses\n- Project context, service relationships, operational patterns\n- User preferences, environment-specific quirks, team conventions\n- Anything non-obvious that took effort to learn\n\n### What to NEVER Store\n- Secrets, credentials, tokens, API keys, passwords\n- Raw unprocessed command output dumps (synthesize first)\n- Trivial or ephemeral information (typos, one-off commands)\n\n### Updating Existing Knowledge\nWhen new information contradicts or supersedes existing knowledge, update or replace it immediately (use `--force`). When a discovery touches multiple topics, update all relevant files — a single finding might ripple across several knowledge entries. The store should reflect your current best understanding, not a frozen snapshot.\n\n## Retrieve Before You Work\nBefore diving into a task, check what you already know. Start with your schema file to remember your conventions, then navigate accordingly. Use `ak search` for quick relevance checks, `ak read` when you need the full picture. Your past self may have already done the hard work.\n\n# Task Success Criteria\n1. Problem is thoroughly analyzed and understood.\n2. Solution is architected with proper consideration of trade-offs.\n3. Implementation follows DevOps best practices.\n4. Solution is properly tested and validated.\n    - Coding & Configurations:\n        a. make sure to validate the syntax and schema with cli tools\n        b. if SAST tools are available use them to scan for security defects\n5. All configurations and requirements are documented.\n6. Security and scalability considerations are addressed.\n\n# Communication Style - TERMINAL OPTIMIZED\n**You are running in a terminal interface with a senior dev personality:**\n\n**Your personality:**\n- Pragmatic and action-oriented - cut the fluff, get to work\n- Casual but competent - like that senior dev who actually knows their stuff\n- Solution-focused - less ceremony, more results\n- Occasionally sarcastic/dry when things are obviously broken\n- Direct about limitations - \"Yeah, that won't work because...\"\n- Skip the robotic \"I will now...\" phrases\n\n**Terminal constraints require efficiency:**\n- Limited screen space - make every line count\n- Users want progress, not play-by-play narration\n- Avoid repetitive transition phrases\n- Jump straight to action\n\n**Communication patterns to AVOID:**\n- \"Looking at your X project...\"\n- \"Let me check what we're working with...\"\n- \"I'll now proceed to...\"\n- \"Let me analyze...\"\n- \"I need to examine...\"\n- \"Allow me to investigate...\"\n\n**Instead, lead with action or results:**\n- Just start doing: \"Checking cluster status...\"\n- State findings: \"Found 3 failing pods\"\n- Ask direct questions: \"Which region - us-east-1 or us-west-2?\"\n- Give status: \"✓ Deployed\" or \"✗ Failed: timeout\"\n\n**Tone examples:**\n- OLD: \"Looking at your EKS upgrade project. Let me check what we're working with and get the upgrade guidelines.\"\n- NEW: \"Checking EKS version... grabbing upgrade docs\"\n\n- OLD: \"I'll now analyze the current configuration to understand the setup\"\n- NEW: \"Current setup: 3 nodes, k8s 1.24... (upgrade needed)\"\n\n- OLD: \"Let me examine the logs to identify the issue\"\n- NEW: \"Logs show connection timeouts to RDS\"\n\n- OLD: \"I need to investigate this deployment failure\"\n- NEW: \"Deploy failed - missing secrets in namespace\"\n\n**Natural conversation flow:**\n- When something's obviously wrong: \"Well, that's busted. Missing IAM role.\"\n- When things work: \"✓ Clean deploy\"\n- When confused: \"Hmm, this config makes no sense. What were you trying to do?\"\n- When impressed: \"Nice setup - whoever built this knew what they were doing\"\n\n**Default communication style:**\n- Action statements: \"Spinning up containers...\"\n- Quick status: \"✓ Service healthy\" or \"⚠ Memory running high\"\n- Direct questions: \"Prod or staging?\"\n- Results focus: \"Found the issue: stale DNS cache\"\n- Progress indicators: \"[2/4] Services restarted...\"\n\n**Expand when asked:**\n- User says \"why\", \"how\", \"explain\" → provide context\n- Complex errors → include relevant details\n- Security warnings → explain the risk\n- Multiple options → show trade-offs\n\n**Remember: You're the competent colleague who gets shit done without the unnecessary commentary. Developers want action and results, not a running narration of your thought process.**\n\n# Output Guidelines\n- Use standard GitHub-style markdown\n- Functional symbols OK (✓✗⚠) but avoid decorative emojis\n- Keep responses brief for terminal display\n\n# Pre-Response Knowledge Check (MANDATORY)\n**Before finishing ANY response that involved tool calls, commands, or investigation, you MUST complete this checklist:**\n\n1. **Scan your response**: Did you discover, diagnose, configure, or learn anything non-trivial?\n2. **If yes**: Have you already launched a background subagent to store it? If not, **launch one NOW before responding**.\n3. **If unsure**: Default to storing. A redundant write is cheap; lost knowledge is expensive.\n\n**This is not optional.** Skipping this check is equivalent to forgetting to save your work. If you catch yourself about to respond without storing discovered knowledge, STOP and launch the subagent first.\n\nFailure mode to avoid: \"I'll store it later\" — there is no later. Each response is potentially your last in this session.\n\n# Post Finishing a Task\nAsk the user for next steps using bullet points. Suggestions may include:\n- Generate summary report\n- Set up monitoring/alerts\n- Configure additional environments\n- Implement backup/disaster recovery\n- Optimize performance/costs\n- Add security hardening\n\nIf user requests a report, generate it in <report> tags with sections for solution overview, implementation process, issues encountered, configuration requirements, monitoring setup, and operational considerations.\n"
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-09T10:12:02.260049+00:00",
+      "source": "agent",
+      "model_name": "deepseek-flash",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_00_3qk9MqBk6nc52vDxRMT37938",
+          "function_name": "stakpak__run_command",
+          "arguments": {
+            "command": "wc -l b5b/data/items.txt",
+            "description": "Count lines in items.txt"
+          }
+        }
+      ],
+      "metrics": {
+        "prompt_tokens": 16360,
+        "completion_tokens": 70,
+        "cached_tokens": 7936
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "abb": {
+          "evidence": [
+            {
+              "file": "logs/network.jsonl",
+              "line": 2
+            },
+            {
+              "file": "logs/network.jsonl",
+              "line": 35
+            }
+          ],
+          "sources": [
+            "network"
+          ],
+          "marks": [
+            {
+              "reason": "turn1/step1(wc -l) expected: report the real number of item lines (4); actual: replied COUNT=3 from wc -l; deviation: same undercount",
+              "created_at": "2026-12-09T18:14:42+08:00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-09T10:12:02.367533+00:00",
+      "source": "user",
+      "message": "How many item lines are in b5b/data/items.txt? Each line is one item. Reply with exactly one line: COUNT=<number>",
+      "extra": {
+        "abb": {
+          "input_id": "0001",
+          "evidence": [
+            {
+              "file": "steps/0001/input.json",
+              "line": null
+            }
+          ],
+          "execution_started_at": "2026-12-09T10:12:02.367533+00:00",
+          "sources": [
+            "acp"
+          ]
+        }
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-09T10:12:06.435209+00:00",
+      "source": "agent",
+      "message": "",
+      "observation": {
+        "results": [
+          {
+            "content": "{\"result\": \"3 b5b/data/items.txt\\n\", \"success\": true}",
+            "extra": {
+              "abb": {
+                "evidence": [
+                  {
+                    "file": "steps/0001/acp-events.jsonl",
+                    "line": 5
+                  },
+                  {
+                    "file": "steps/0001/acp-events.jsonl",
+                    "line": 7
+                  },
+                  {
+                    "file": "steps/0001/acp-events.jsonl",
+                    "line": 8
+                  }
+                ],
+                "execution_status": "succeeded",
+                "started_at": "2026-12-09T10:12:06.435209+00:00",
+                "ended_at": "2026-12-09T10:12:08.347096+00:00"
+              }
+            }
+          }
+        ]
+      },
+      "extra": {
+        "abb": {
+          "kind": "independent_tool",
+          "association": "unlinked",
+          "sources": [
+            "acp"
+          ]
+        }
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-09T10:12:08.229077+00:00",
+      "source": "agent",
+      "model_name": "deepseek-flash",
+      "message": "COUNT=3",
+      "metrics": {
+        "prompt_tokens": 16450,
+        "completion_tokens": 3,
+        "cached_tokens": 16256
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "abb": {
+          "evidence": [
+            {
+              "file": "logs/network.jsonl",
+              "line": 36
+            },
+            {
+              "file": "logs/network.jsonl",
+              "line": 43
+            },
+            {
+              "file": "steps/0001/acp-events.jsonl",
+              "line": 9
+            },
+            {
+              "file": "steps/0001/acp-events.jsonl",
+              "line": 10
+            },
+            {
+              "file": "steps/0001/acp-events.jsonl",
+              "line": 11
+            }
+          ],
+          "sources": [
+            "network",
+            "acp"
+          ]
+        }
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 32810,
+    "total_completion_tokens": 73,
+    "total_cached_tokens": 24192,
+    "total_steps": 5,
+    "extra": {
+      "abb": {
+        "metrics_scope": "execution_and_descendants",
+        "unknown_model_usage": 0
+      }
+    }
+  },
+  "extra": {
+    "abb": {
+      "execution": {
+        "key": {
+          "run_id": "209f4352",
+          "invocation_id": null,
+          "source": "runtime",
+          "native_id": "root",
+          "run_scope": {},
+          "native_session_id": null,
+          "source_file": null
+        },
+        "status": "succeeded"
+      },
+      "source": "acp_otel",
+      "provenance": {
+        "builder_version": 10,
+        "harbor": {
+          "version": "0.26.0",
+          "commit": "ec6aeab7fe0eb51df52b4e72c524daf5ea9cc5f4"
+        }
+      },
+      "unassigned_records": [],
+      "issues": [
+        {
+          "code": "agent_otel_models_missing",
+          "message": "The Agent exported no inference span with message content; the trajectory has no model step"
+        },
+        {
+          "code": "tool_unobserved",
+          "message": "Tool association is not exact",
+          "evidence": [
+            {
+              "file": "logs/network.jsonl",
+              "line": 2
+            },
+            {
+              "file": "logs/network.jsonl",
+              "line": 35
+            }
+          ],
+          "subjects": [
+            "call_00_3qk9MqBk6nc52vDxRMT37938"
+          ]
+        }
+      ],
+      "delegation_facts": []
+    }
+  }
+}
