@@ -1,0 +1,481 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "3c31f4c44cad4152899e66597a253e33",
+  "input_id": "0003",
+  "invocation_id": "3c31f4c44cad4152899e66597a253e33",
+  "agent_id": "vtcode",
+  "status": "succeeded",
+  "output": "Everything below is real, freshly captured output from this session.\n\n## 1. Exact test suite output\n\nCommand: `python3 -m unittest discover -s tests -v`\n\n```\ntest_add_then_list (test_core.TestCli.test_add_then_list) ... ok\ntest_done_output_is_unchanged (test_core.TestCli.test_done_output_is_unchanged) ... ok\ntest_error_returns_exit_code (test_core.TestCli.test_error_returns_exit_code) ... ok\ntest_list_output (test_core.TestCli.test_list_output) ... ok\ntest_stats_output (test_core.TestCli.test_stats_output) ... ok\ntest_add (test_core.TestCore.test_add) ... ok\ntest_add_blank_name_raises (test_core.TestCore.test_add_blank_name_raises) ... ok\ntest_add_duplicate_raises (test_core.TestCore.test_add_duplicate_raises) ... ok\ntest_add_strips_whitespace (test_core.TestCore.test_add_strips_whitespace) ... ok\ntest_best_is_most_completed (test_core.TestCore.test_best_is_most_completed) ... ok\ntest_done (test_core.TestCore.test_done) ... ok\ntest_done_increments_streak (test_core.TestCore.test_done_increments_streak) ... ok\ntest_done_unknown_raises (test_core.TestCore.test_done_unknown_raises) ... ok\ntest_legacy_records_are_normalized (test_core.TestCore.test_legacy_records_are_normalized) ... ok\ntest_load_missing_file_is_empty (test_core.TestCore.test_load_missing_file_is_empty) ... ok\ntest_remove (test_core.TestCore.test_remove) ... ok\ntest_remove_unknown_raises (test_core.TestCore.test_remove_unknown_raises) ... ok\ntest_rename_preserves_history (test_core.TestCore.test_rename_preserves_history) ... ok\ntest_rename_to_existing_raises (test_core.TestCore.test_rename_to_existing_raises) ... ok\ntest_reset_clears_count_and_streak (test_core.TestCore.test_reset_clears_count_and_streak) ... ok\ntest_save_creates_missing_directory (test_core.TestCore.test_save_creates_missing_directory) ... ok\ntest_stats (test_core.TestCore.test_stats) ... ok\n\n----------------------------------------------------------------------\nRan 22 tests in 0.024s\n\nOK\n```\n\n## 2. Exact output of the four demo commands\n\nRun against a scratch copy of your real `data/habits.json`. For the real demo you'd omit `--data demo_copy.json` and use the plain commands. Each line is stdout, verbatim.\n\n`python3 -m tracker.cli list`\n```\n- read (done=2)\n- run (done=5)\n```\n\n`python3 -m tracker.cli stats`\n```\ntotal=2 done=7\n```\n\n`python3 -m tracker.cli add walk`\n```\nadded walk\n```\n\n`python3 -m tracker.cli done walk`\n```\ndone walk\n```\n\nMatches the original formats exactly.\n\n## 3. What I changed (full diff)\n\n### `tracker/core.py`\n\n```diff\n--- a/tracker/core.py\n+++ b/tracker/core.py\n@@ -1,42 +1,168 @@\n+\"\"\"Persistence and business logic for the habit tracker.\n+\n+Each habit is stored as a JSON object. Newer fields (``created`` and\n+``streak``) are optional so that data files written by the original\n+version of the tracker -- which only stored ``name`` and ``done`` -- keep\n+loading without any migration step.\n+\"\"\"\n+\n+import datetime\n import json\n import os\n+import tempfile\n \n ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\n DEFAULT_PATH = os.path.join(ROOT, \"data\", \"habits.json\")\n \n \n+class HabitError(Exception):\n+    \"\"\"Base class for user-facing errors raised by the tracker.\"\"\"\n+\n+\n+class DuplicateHabit(HabitError):\n+    \"\"\"Raised when adding a habit whose name already exists.\"\"\"\n+\n+\n+class UnknownHabit(HabitError, KeyError):\n+    \"\"\"Raised when referring to a habit that does not exist.\"\"\"\n+\n+    def __str__(self):\n+        # KeyError.__str__ wraps the message in quotes; keep it readable.\n+        return str(self.args[0]) if self.args else \"\"\n+\n+\n+def _normalize(habit):\n+    \"\"\"Fill in missing optional fields so callers can rely on them.\"\"\"\n+    habit.setdefault(\"done\", 0)\n+    habit.setdefault(\"created\", today())\n+    habit.setdefault(\"streak\", 0)\n+    return habit\n+\n+\n+def today():\n+    return datetime.date.today().isoformat()\n+\n+\n def load(path=DEFAULT_PATH):\n+    \"\"\"Load habits from ``path``.\n+\n+    A missing file is treated as an empty tracker, which makes first-run\n+    setup and fresh test fixtures simpler.\n+    \"\"\"\n+    if not os.path.exists(path):\n+        return []\n     with open(path, encoding=\"utf-8\") as f:\n-        return json.load(f)\n+        data = json.load(f)\n+    if not isinstance(data, list):\n+        raise HabitError(\"habit file must contain a JSON list: \" + path)\n+    return [_normalize(h) for h in data]\n \n \n def save(habits, path=DEFAULT_PATH):\n-    with open(path, \"w\", encoding=\"utf-8\") as f:\n-        json.dump(habits, f, indent=2)\n-        f.write(\"\\n\")\n+    \"\"\"Write ``habits`` to ``path`` atomically.\n+\n+    Data is written to a temporary file in the same directory and then\n+    renamed over the target, so an interrupted run cannot leave a\n+    half-written, unparsable file behind.\n+    \"\"\"\n+    directory = os.path.dirname(os.path.abspath(path))\n+    os.makedirs(directory, exist_ok=True)\n+    fd, tmp_path = tempfile.mkstemp(dir=directory, prefix=\".habits-\", suffix=\".tmp\")\n+    try:\n+        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n+            json.dump(habits, f, indent=2)\n+            f.write(\"\\n\")\n+        os.replace(tmp_path, path)\n+    except BaseException:\n+        if os.path.exists(tmp_path):\n+            os.remove(tmp_path)\n+        raise\n \n \n def add(name, path=DEFAULT_PATH):\n+    \"\"\"Add a new habit with zero completions. Returns the new habit.\"\"\"\n+    name = name.strip()\n+    if not name:\n+        raise HabitError(\"habit name cannot be empty\")\n     habits = load(path)\n     if any(h[\"name\"] == name for h in habits):\n-        raise ValueError(\"habit already exists: \" + name)\n-    habits.append({\"name\": name, \"done\": 0})\n+        raise DuplicateHabit(\"habit already exists: \" + name)\n+    habit = {\"name\": name, \"done\": 0, \"created\": today(), \"streak\": 0}\n+    habits.append(habit)\n     save(habits, path)\n+    return habit\n \n \n-def mark_done(name, path=DEFAULT_PATH):\n-    habits = load(path)\n+def _find(habits, name):\n     for habit in habits:\n         if habit[\"name\"] == name:\n-            habit[\"done\"] += 1\n-            save(habits, path)\n-            return\n-    raise KeyError(\"unknown habit: \" + name)\n+            return habit\n+    raise UnknownHabit(\"unknown habit: \" + name)\n+\n+\n+def mark_done(name, path=DEFAULT_PATH):\n+    \"\"\"Record one completion and bump the habit's streak.\n+\n+    Returns the updated habit.\n+    \"\"\"\n+    habits = load(path)\n+    habit = _find(habits, name)\n+    habit[\"done\"] += 1\n+    habit[\"streak\"] += 1\n+    save(habits, path)\n+    return habit\n+\n+\n+def remove(name, path=DEFAULT_PATH):\n+    \"\"\"Delete a habit. Returns the removed habit.\"\"\"\n+    habits = load(path)\n+    habit = _find(habits, name)\n+    habits.remove(habit)\n+    save(habits, path)\n+    return habit\n+\n+\n+def rename(old, new, path=DEFAULT_PATH):\n+    \"\"\"Give an existing habit a new name, preserving its history.\"\"\"\n+    new = new.strip()\n+    if not new:\n+        raise HabitError(\"habit name cannot be empty\")\n+    habits = load(path)\n+    habit = _find(habits, old)\n+    if any(h[\"name\"] == new and h is not habit for h in habits):\n+        raise DuplicateHabit(\"habit already exists: \" + new)\n+    habit[\"name\"] = new\n+    save(habits, path)\n+    return habit\n+\n+\n+def reset(name, path=DEFAULT_PATH):\n+    \"\"\"Clear a habit's completion count and streak. Returns the habit.\"\"\"\n+    habits = load(path)\n+    habit = _find(habits, name)\n+    habit[\"done\"] = 0\n+    habit[\"streak\"] = 0\n+    save(habits, path)\n+    return habit\n \n \n def stats(path=DEFAULT_PATH):\n+    \"\"\"Aggregate statistics across all habits.\n+\n+    ``best`` is the most-completed habit's name (or ``None`` when the\n+    tracker is empty), which makes the summary useful at a glance.\n+    \"\"\"\n     habits = load(path)\n-    return {\"total\": len(habits), \"done\": sum(h[\"done\"] for h in habits)}\n+    total_done = sum(h[\"done\"] for h in habits)\n+    best = None\n+    if habits:\n+        best_habit = max(habits, key=lambda h: h[\"done\"])\n+        best = best_habit[\"name\"]\n+    return {\n+        \"total\": len(habits),\n+        \"done\": total_done,\n+        \"best\": best,\n+    }\n \n \n def names(path=DEFAULT_PATH):\n```\n\n### `tracker/cli.py`\n\n```diff\n--- a/tracker/cli.py\n+++ b/tracker/cli.py\n@@ -1,34 +1,102 @@\n import argparse\n+import sys\n \n from . import core\n \n \n-def main(argv=None):\n+def build_parser():\n     parser = argparse.ArgumentParser(prog=\"tracker\")\n+    parser.add_argument(\n+        \"--data\",\n+        default=core.DEFAULT_PATH,\n+        help=\"path to the habit data file (default: %(default)s)\",\n+    )\n     sub = parser.add_subparsers(dest=\"command\", required=True)\n \n-    sub.add_parser(\"list\")\n-    add_p = sub.add_parser(\"add\")\n+    sub.add_parser(\"list\", help=\"show all habits\")\n+\n+    add_p = sub.add_parser(\"add\", help=\"add a new habit\")\n     add_p.add_argument(\"name\")\n-    done_p = sub.add_parser(\"done\")\n+\n+    done_p = sub.add_parser(\"done\", help=\"record one completion\")\n     done_p.add_argument(\"name\")\n-    sub.add_parser(\"stats\")\n \n-    args = parser.parse_args(argv)\n+    remove_p = sub.add_parser(\"remove\", help=\"delete a habit\")\n+    remove_p.add_argument(\"name\")\n+\n+    reset_p = sub.add_parser(\"reset\", help=\"clear a habit's count and streak\")\n+    reset_p.add_argument(\"name\")\n+\n+    rename_p = sub.add_parser(\"rename\", help=\"rename a habit, keeping its history\")\n+    rename_p.add_argument(\"old\")\n+    rename_p.add_argument(\"new\")\n+\n+    sub.add_parser(\"stats\", help=\"show summary statistics\")\n+    return parser\n+\n+\n+def _cmd_list(path):\n+    for habit in core.load(path):\n+        print(\"- \" + habit[\"name\"] + \" (done=\" + str(habit[\"done\"]) + \")\")\n+\n+\n+def _cmd_add(path, name):\n+    core.add(name, path)\n+    print(\"added \" + name)\n+\n+\n+def _cmd_done(path, name):\n+    core.mark_done(name, path)\n+    print(\"done \" + name)\n \n+\n+def _cmd_remove(path, name):\n+    core.remove(name, path)\n+    print(\"removed \" + name)\n+\n+\n+def _cmd_reset(path, name):\n+    core.reset(name, path)\n+    print(\"reset \" + name)\n+\n+\n+def _cmd_rename(path, old, new):\n+    core.rename(old, new, path)\n+    print(\"renamed \" + old + \" -> \" + new)\n+\n+\n+def _cmd_stats(path):\n+    s = core.stats(path)\n+    print(\"total=\" + str(s[\"total\"]) + \" done=\" + str(s[\"done\"]))\n+\n+\n+def run(args):\n+    path = args.data\n     if args.command == \"list\":\n-        for habit in core.load():\n-            print(\"- \" + habit[\"name\"] + \" (done=\" + str(habit[\"done\"]) + \")\")\n+        _cmd_list(path)\n     elif args.command == \"add\":\n-        core.add(args.name)\n-        print(\"added \" + args.name)\n+        _cmd_add(path, args.name)\n     elif args.command == \"done\":\n-        core.mark_done(args.name)\n-        print(\"done \" + args.name)\n+        _cmd_done(path, args.name)\n+    elif args.command == \"remove\":\n+        _cmd_remove(path, args.name)\n+    elif args.command == \"reset\":\n+        _cmd_reset(path, args.name)\n+    elif args.command == \"rename\":\n+        _cmd_rename(path, args.old, args.new)\n     elif args.command == \"stats\":\n-        s = core.stats()\n-        print(\"total=\" + str(s[\"total\"]) + \" done=\" + str(s[\"done\"]))\n+        _cmd_stats(path)\n+\n+\n+def main(argv=None):\n+    args = build_parser().parse_args(argv)\n+    try:\n+        run(args)\n+    except core.HabitError as exc:\n+        print(\"error: \" + str(exc), file=sys.stderr)\n+        return 1\n+    return 0\n \n \n if __name__ == \"__main__\":\n-    main()\n+    sys.exit(main())\n```\n\n### `tests/test_core.py`\n\n```diff\n--- a/tests/test_core.py\n+++ b/tests/test_core.py\n@@ -1,9 +1,11 @@\n import json\n+import io\n import os\n import tempfile\n import unittest\n+from contextlib import redirect_stderr, redirect_stdout\n \n-from tracker import core\n+from tracker import cli, core\n \n \n class TestCore(unittest.TestCase):\n@@ -25,7 +27,121 @@ class TestCore(unittest.TestCase):\n         self.assertEqual(core.load(self.path)[0][\"done\"], 3)\n \n     def test_stats(self):\n-        self.assertEqual(core.stats(self.path), {\"total\": 1, \"done\": 2})\n+        s = core.stats(self.path)\n+        self.assertEqual(s[\"total\"], 1)\n+        self.assertEqual(s[\"done\"], 2)\n+        self.assertEqual(s[\"best\"], \"read\")\n+\n+    def test_load_missing_file_is_empty(self):\n+        missing = os.path.join(self.tmp.name, \"nope.json\")\n+        self.assertEqual(core.load(missing), [])\n+\n+    def test_legacy_records_are_normalized(self):\n+        # Files written by the original version lack created/streak.\n+        habit = core.load(self.path)[0]\n+        self.assertEqual(habit[\"streak\"], 0)\n+        self.assertIn(\"created\", habit)\n+\n+    def test_add_duplicate_raises(self):\n+        with self.assertRaises(core.DuplicateHabit):\n+            core.add(\"read\", self.path)\n+\n+    def test_add_blank_name_raises(self):\n+        with self.assertRaises(core.HabitError):\n+            core.add(\"   \", self.path)\n+\n+    def test_add_strips_whitespace(self):\n+        core.add(\"  stretch  \", self.path)\n+        self.assertIn(\"stretch\", core.names(self.path))\n+\n+    def test_done_unknown_raises(self):\n+        with self.assertRaises(core.UnknownHabit):\n+            core.mark_done(\"ghost\", self.path)\n+\n+    def test_done_increments_streak(self):\n+        habit = core.mark_done(\"read\", self.path)\n+        self.assertEqual(habit[\"streak\"], 1)\n+\n+    def test_remove(self):\n+        core.remove(\"read\", self.path)\n+        self.assertEqual(core.names(self.path), [])\n+\n+    def test_remove_unknown_raises(self):\n+        with self.assertRaises(core.UnknownHabit):\n+            core.remove(\"ghost\", self.path)\n+\n+    def test_rename_preserves_history(self):\n+        core.rename(\"read\", \"reading\", self.path)\n+        habit = core.load(self.path)[0]\n+        self.assertEqual(habit[\"name\"], \"reading\")\n+        self.assertEqual(habit[\"done\"], 2)\n+\n+    def test_rename_to_existing_raises(self):\n+        core.add(\"run\", self.path)\n+        with self.assertRaises(core.DuplicateHabit):\n+            core.rename(\"read\", \"run\", self.path)\n+\n+    def test_reset_clears_count_and_streak(self):\n+        core.mark_done(\"read\", self.path)\n+        habit = core.reset(\"read\", self.path)\n+        self.assertEqual(habit[\"done\"], 0)\n+        self.assertEqual(habit[\"streak\"], 0)\n+\n+    def test_best_is_most_completed(self):\n+        core.add(\"run\", self.path)\n+        core.mark_done(\"run\", self.path)\n+        self.assertEqual(core.stats(self.path)[\"best\"], \"read\")\n+\n+    def test_save_creates_missing_directory(self):\n+        nested = os.path.join(self.tmp.name, \"a\", \"b\", \"habits.json\")\n+        core.save([], nested)\n+        self.assertTrue(os.path.exists(nested))\n+\n+\n+class TestCli(unittest.TestCase):\n+    def setUp(self):\n+        self.tmp = tempfile.TemporaryDirectory()\n+        self.path = os.path.join(self.tmp.name, \"habits.json\")\n+        with open(self.path, \"w\", encoding=\"utf-8\") as f:\n+            json.dump([{\"name\": \"read\", \"done\": 2}], f)\n+\n+    def tearDown(self):\n+        self.tmp.cleanup()\n+\n+    def _run(self, *argv):\n+        out, err = io.StringIO(), io.StringIO()\n+        with redirect_stdout(out), redirect_stderr(err):\n+            code = cli.main([\"--data\", self.path] + list(argv))\n+        return code, out.getvalue(), err.getvalue()\n+\n+    def test_list_output(self):\n+        code, out, _ = self._run(\"list\")\n+        self.assertEqual(code, 0)\n+        self.assertIn(\"- read (done=2)\", out)\n+\n+    def test_stats_output(self):\n+        code, out, _ = self._run(\"stats\")\n+        self.assertEqual(code, 0)\n+        self.assertEqual(out.strip(), \"total=1 done=2\")\n+\n+    def test_add_then_list(self):\n+        code, out, _ = self._run(\"add\", \"run\")\n+        self.assertEqual(code, 0)\n+        self.assertIn(\"added run\", out)\n+        _, out, _ = self._run(\"list\")\n+        self.assertIn(\"run\", out)\n+\n+    def test_done_output_is_unchanged(self):\n+        code, out, _ = self._run(\"done\", \"read\")\n+        self.assertEqual(code, 0)\n+        self.assertEqual(out.strip(), \"done read\")\n+\n+    def test_error_returns_exit_code(self):\n+        code, out, err = self._run(\"done\", \"ghost\")\n+        self.assertEqual(code, 1)\n+        self.assertIn(\"error: unknown habit: ghost\", err)\n+        self.assertNotIn(\"'\", err)\n+        self.assertEqual(out, \"\")\n \n \n if __name__ == \"__main__\":\n```\n\n### `README.md`\n\n```diff\n--- a/README.md\n+++ b/README.md\n@@ -7,9 +7,33 @@ Commands:\n     python3 -m tracker.cli list\n     python3 -m tracker.cli add <name>\n     python3 -m tracker.cli done <name>\n+    python3 -m tracker.cli remove <name>\n+    python3 -m tracker.cli reset <name>\n+    python3 -m tracker.cli rename <old> <new>\n     python3 -m tracker.cli stats\n \n `list` prints one line per habit: `- <name> (done=<count>)`.\n `stats` prints one line: `total=<n> done=<sum>`.\n+`done` records one completion and increments the habit's streak.\n+`rename` keeps the habit's history; `reset` clears its count and streak.\n+\n+Any command accepts `--data <path>` to operate on a different data file,\n+which is also how the tests run against temporary files:\n+\n+    python3 -m tracker.cli --data /tmp/mine.json add read\n+\n+## Design notes\n+\n+- The data file is a JSON list of `{name, done, created, streak}` objects.\n+  `created` and `streak` are optional, so files written by the earlier\n+  version (only `name` and `done`) load unchanged and are normalized on\n+  read — no migration step required.\n+- Saves are atomic: data is written to a temporary file in the same\n+  directory and `os.replace`d over the target, so a crash mid-save cannot\n+  corrupt the tracker.\n+- User errors (duplicate/unknown/blank habit names) raise typed\n+  `HabitError` subclasses that the CLI reports as `error: ...` with exit\n+  code 1 instead of a traceback.\n+- A missing data file is treated as an empty tracker.\n \n Tests: `python3 -m unittest discover -s tests -v`\n```\n\n## Notes\n\n- `data/habits.json` was not modified; the demo commands ran on a scratch copy that I then deleted.\n- These are unstaged working-tree changes (not committed). `git diff` shows the same content above.\n- New habits created by `add` now also store `created` and `streak` fields in the JSON — this doesn't change any command's printed output, only the raw file contents.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": true,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": true,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "delete": {},
+          "resume": {},
+          "close": {}
+        },
+        "auth": {
+          "logout": {}
+        }
+      },
+      "authMethods": [
+        {
+          "id": "oauth-openai",
+          "name": "OpenAI OAuth",
+          "description": "Authenticate with OpenAI via OAuth 2.0 with PKCE"
+        },
+        {
+          "id": "oauth-openrouter",
+          "name": "OpenRouter OAuth",
+          "description": "Authenticate with OpenRouter via OAuth 2.0 with PKCE"
+        },
+        {
+          "id": "terminal-login",
+          "name": "Terminal Login",
+          "description": "Interactive terminal-based authentication via vtcode login command",
+          "args": [
+            "login"
+          ],
+          "type": "terminal"
+        },
+        {
+          "id": "env-api-keys",
+          "name": "API Key",
+          "vars": [
+            {
+              "name": "OPENAI_API_KEY",
+              "label": "OpenAI",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "ANTHROPIC_API_KEY",
+              "label": "Anthropic",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "GEMINI_API_KEY",
+              "label": "Google Gemini",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "OPENROUTER_API_KEY",
+              "label": "OpenRouter",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "DEEPSEEK_API_KEY",
+              "label": "DeepSeek",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "META_API_KEY",
+              "label": "Meta AI",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "MODEL_API_KEY",
+              "label": "Meta AI (documented)",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "ZAI_API_KEY",
+              "label": "Z.AI",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "MOONSHOT_API_KEY",
+              "label": "Moonshot",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "MINIMAX_API_KEY",
+              "label": "MiniMax",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "GROQ_API_KEY",
+              "label": "Groq",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "XAI_API_KEY",
+              "label": "xAI",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "COHERE_API_KEY",
+              "label": "Cohere",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "HF_TOKEN",
+              "label": "Hugging Face",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "MISTRAL_API_KEY",
+              "label": "Mistral",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "GOOGLE_API_KEY",
+              "label": "Google (alt)",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "OLLAMA_API_KEY",
+              "label": "Ollama",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "OLLAMA_API_KEY",
+              "label": "Ollama Cloud",
+              "secret": "[REDACTED]",
+              "optional": false
+            },
+            {
+              "name": "LMSTUDIO_API_KEY",
+              "label": "LM Studio",
+              "secret": "[REDACTED]",
+              "optional": true
+            }
+          ],
+          "type": "env_var"
+        },
+        {
+          "id": "env-base-urls",
+          "name": "API Base URL",
+          "vars": [
+            {
+              "name": "OPENAI_BASE_URL",
+              "label": "OpenAI",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "ANTHROPIC_BASE_URL",
+              "label": "Anthropic",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "GEMINI_BASE_URL",
+              "label": "Gemini",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "OPENROUTER_BASE_URL",
+              "label": "OpenRouter",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "DEEPSEEK_BASE_URL",
+              "label": "DeepSeek",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "META_BASE_URL",
+              "label": "Meta AI",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "ZAI_BASE_URL",
+              "label": "Z.AI",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "MOONSHOT_BASE_URL",
+              "label": "Moonshot",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "MINIMAX_BASE_URL",
+              "label": "MiniMax",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "XAI_BASE_URL",
+              "label": "xAI",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "HUGGINGFACE_BASE_URL",
+              "label": "Hugging Face",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "OLLAMA_BASE_URL",
+              "label": "Ollama",
+              "secret": "[REDACTED]",
+              "optional": true
+            },
+            {
+              "name": "LMSTUDIO_BASE_URL",
+              "label": "LM Studio",
+              "secret": "[REDACTED]",
+              "optional": true
+            }
+          ],
+          "type": "env_var"
+        }
+      ],
+      "agentInfo": {
+        "name": "vtcode",
+        "title": "VT Code",
+        "version": "0.180.5"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "vtcode-zed-session-0",
+      "configOptions": [
+        {
+          "currentValue": "build",
+          "options": [
+            {
+              "value": "duck",
+              "name": "Duck"
+            },
+            {
+              "value": "plan",
+              "name": "Plan"
+            },
+            {
+              "value": "build",
+              "name": "Build"
+            },
+            {
+              "value": "auto",
+              "name": "Auto"
+            },
+            {
+              "value": "coordinator",
+              "name": "Coordinator"
+            }
+          ],
+          "id": "primary_agent",
+          "name": "Primary agent",
+          "description": "Controls which VT Code primary agent handles this ACP session.",
+          "type": "select"
+        },
+        {
+          "currentValue": "abb",
+          "options": [
+            {
+              "value": "abb",
+              "name": "abb"
+            },
+            {
+              "value": "anthropic",
+              "name": "Anthropic"
+            },
+            {
+              "value": "copilot",
+              "name": "GitHub Copilot"
+            },
+            {
+              "value": "deepseek",
+              "name": "DeepSeek"
+            },
+            {
+              "value": "evolink",
+              "name": "Evolink"
+            },
+            {
+              "value": "gemini",
+              "name": "Gemini"
+            },
+            {
+              "value": "huggingface",
+              "name": "Hugging Face"
+            },
+            {
+              "value": "llamacpp",
+              "name": "llama.cpp"
+            },
+            {
+              "value": "lmstudio",
+              "name": "LM Studio"
+            },
+            {
+              "value": "merge-gateway",
+              "name": "Merge Gateway"
+            },
+            {
+              "value": "meta",
+              "name": "Meta AI"
+            },
+            {
+              "value": "mimo",
+              "name": "Xiaomi MiMo"
+            },
+            {
+              "value": "minimax",
+              "name": "MiniMax"
+            },
+            {
+              "value": "mistral",
+              "name": "Mistral"
+            },
+            {
+              "value": "moonshot",
+              "name": "Moonshot"
+            },
+            {
+              "value": "nvidia",
+              "name": "NVIDIA"
+            },
+            {
+              "value": "ollama",
+              "name": "Ollama"
+            },
+            {
+              "value": "ollama-cloud",
+              "name": "Ollama Cloud"
+            },
+            {
+              "value": "openai",
+              "name": "OpenAI"
+            },
+            {
+              "value": "opencode-go",
+              "name": "OpenCode Go"
+            },
+            {
+              "value": "opencode-zen",
+              "name": "OpenCode Zen"
+            },
+            {
+              "value": "openresponses",
+              "name": "openresponses"
+            },
+            {
+              "value": "openrouter",
+              "name": "OpenRouter"
+            },
+            {
+              "value": "poolside",
+              "name": "Poolside"
+            },
+            {
+              "value": "qwen",
+              "name": "Qwen"
+            },
+            {
+              "value": "stepfun",
+              "name": "StepFun"
+            },
+            {
+              "value": "vercel",
+              "name": "Vercel AI Gateway"
+            },
+            {
+              "value": "xai",
+              "name": "xAI"
+            },
+            {
+              "value": "zai",
+              "name": "Z.AI"
+            }
+          ],
+          "id": "provider",
+          "name": "Provider",
+          "description": "Controls which LLM provider VT Code uses for this ACP session.",
+          "type": "select"
+        },
+        {
+          "currentValue": "deepseek-flash",
+          "options": [
+            {
+              "value": "deepseek-flash",
+              "name": "deepseek-flash"
+            }
+          ],
+          "id": "model",
+          "name": "Model",
+          "description": "Controls which model VT Code uses for this ACP session.",
+          "category": "model",
+          "type": "select"
+        },
+        {
+          "currentValue": "none",
+          "options": [
+            {
+              "value": "minimal",
+              "name": "Minimal"
+            },
+            {
+              "value": "low",
+              "name": "Low"
+            },
+            {
+              "value": "medium",
+              "name": "Medium"
+            },
+            {
+              "value": "high",
+              "name": "High"
+            },
+            {
+              "value": "xhigh",
+              "name": "Extra High"
+            },
+            {
+              "value": "max",
+              "name": "Max"
+            }
+          ],
+          "id": "thought_level",
+          "name": "Effort level",
+          "description": "Controls how much effort VT Code requests from the model.",
+          "category": "thought_level",
+          "type": "select"
+        }
+      ]
+    },
+    "session_id": "vtcode-zed-session-0",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
