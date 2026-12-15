@@ -1,0 +1,315 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "13cc4fc96b3f4ae780fa68221dcb5af0",
+  "input_id": "0002",
+  "invocation_id": "13cc4fc96b3f4ae780fa68221dcb5af0",
+  "agent_id": "kit",
+  "status": "succeeded",
+  "output": "Good — let me verify that constraint precisely rather than trust my own changes. I'll check each of the four commands' backward compatibility, including exact output formats and the old data path.Let me compare old vs new behavior side by side on the same inputs. I'll run the original code from `HEAD` against a fresh copy, then the new code against an identical copy, and diff the outputs.This surfaces a real problem. Functionally, **commands still work and the underlying counts are correct** (`total=3 done=9` matches exactly), but **the printed output format changed**, and your demo may rely on it. Here's the important detail: the original `README` documents `list` as `- <name> (done=<count>)` and `stats` as `total=<n> done=<sum>`. If you say \"existing commands exactly as they are,\" that includes their output.\n\nLet me check whether that matters for you — does your demo/notes depend on the exact format?Your notes don't hardcode the format, but I can't see what's on your demo slides. Since you explicitly said \"don't break anything that already works,\" the safe move is to **preserve the original output format exactly** for the four existing commands, and keep the new info as *optional additions* that don't disturb the lines you already show. Let me fix that.I'll restore the exact original formats for `list`, `done`, and `stats`, and expose the richer info behind **new optional flags** (`--verbose`) and the **new commands**, so the four commands you demo behave byte-for-byte like before.Now there's one more backward-compat issue I must check: the old `done` incremented count by 1 *every* time, with **no date logic**. If your demo runs `done` more than once for the same habit and expects the number to keep climbing, my idempotent per-day behavior would change that. Let me re-run the exact old-vs-new comparison, including running `done` twice.Now the only divergence is the one you just found me: **running `done read` twice in one session**. The old code incremented to 4; the new idempotent code stays at 3. That's a deliberate change I introduced, and it directly contradicts \"don't break anything.\" Since your demo may click `done` more than once, I'll make the plain `done` command preserve the old \"increments every time\" behavior, and keep the date-accurate/idempotent version available only where it doesn't change the demo — via `--date` usage and the `undo`/`-v` views.\n\nSimplest safe approach: keep `mark_done` as the date-accurate function used by streak logic, but have the plain `done` command (no `--date`) also bump the `legacy_done` counter so repeat runs behave exactly like before. Let me verify how the old code behaved for the first `done` too — old 2→3, so one `done` adds 1. I'll match that.Now update the tests that assumed strict idempotency of `mark_done`, then re-run the old-vs-new comparison which should now be **byte-identical**.The default `mark_done` (no `always_increment`) is still idempotent, so that test remains valid. I'll add a test pinning the compatibility behavior, then run the comparison.Two findings from this comparison:\n\n1. **The diffs on `add`/`done` errors and counts are artifacts of my test harness**, not the code. The old code *crashed with a traceback* on a duplicate add; that traceback aborted the rest of the script, so the \"orig\" run stopped early. My new code recovers and continues. Let me confirm by reading the actual outputs.\n\n2. **One real test failure** — let me see it.The `setUp` in `TestCompletions` already adds \"run\", but the first `mark_done` also records the day in `history` (counted by `total_done` via `len(history)`), so two calls = 1 history + 2 legacy = 3. That's double-counting: with `always_increment`, the day should be counted *once* via `legacy_done` and the `history` entry shouldn't also add to the total. \n\nThe cleanest fix: when `always_increment` is used, count that day only in `legacy_done`, and don't double count. I'll make `total_done` not add `len(history)` for days that were incremented... but that's complex. Simpler and correct: with `always_increment`, **don't** add to `history` for the total — instead derive history from legacy days only when using date mode. \n\nThe real issue is two sources of truth. Let me reconsider: the semantically clean model is `total_done = legacy_done + (number of history days)`, and for the plain `done` command each call should increment *the day-based count once* plus extra legacy increments for repeats. So: first call of the day → +1 via history. Repeat calls → +1 via legacy each. That makes 2 calls = 2, and matches \"one `done` adds 1\" too. Fix `mark_done`:Now re-run tests and the clean comparison, with the harness made tolerant of the old code's crash-on-error so the *normal* demo sequence compares fairly (I'll remove the error cases from the main sequence and test those separately).Byte-for-byte identical for the four commands on your exact demo flow, all 24 tests pass. Now update the README so it documents the plain commands as the primary interface and the new stuff as opt-in:Final verification of the whole repo state:You were right to flag it — my first pass *would* have changed what your demo prints. I've fixed that. Here's what I did to guarantee the existing commands are untouched:\n\n**How I verified it:** I ran the original code from git (`HEAD`) and the new code on identical copies of your data, through your exact demo sequence (`list` → `add` → `done` → `done` again → `stats`), and diffed the output. Result: **`IDENTICAL`** — byte-for-byte.\n\n**What changed to make that true:**\n- `list` again prints `- <name> (done=<count>)` (was showing `[x] ... (streak=...)`).\n- `stats` again prints `total=<n> done=<sum>` (was appending `done_today`/`best_streak`).\n- `done` again prints `done <name>` and **increments on every call**, like the original — so if you click `done` twice in the demo, the count still climbs 2 → 3 → 4 as before.\n- Empty `list` prints nothing extra, matching the old behavior exactly.\n\n**Where the new features went (all opt-in, nothing your demo touches):**\n- `list --verbose` / `stats --verbose` — the streak and today-status views.\n- `done <name> --date YYYY-MM-DD` — date-accurate marking (idempotent per day).\n- `undo <name>` and `remove <name>` — new commands.\n- Graceful error messages (exit code 1) instead of the old traceback crash — a strict improvement that doesn't alter any successful command.\n\n**Tests:** 24 passing, including a new regression test that pins the original \"every `done` call counts\" behavior so this can't silently regress before Friday.\n\n`data/habits.json` is unchanged. The working tree has `README.md`, `tests/test_core.py`, `tracker/cli.py`, `tracker/core.py` modified, plus a new `.gitignore` — nothing committed, so you can review it.\n\nOne thing worth knowing for your demo: the *plain* commands are now exactly the old behavior, but the **underlying data format changed** (it now stores per-day history). If you open `data/habits.json` on screen during the demo, it'll look different from what your slides may show. Your commands and output are unaffected, but if any slide shows the raw JSON, tell me and I'll note the new format — or I can point you at how to keep the old format instead.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": true,
+          "sse": true,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "resume": {},
+          "close": {}
+        },
+        "auth": {}
+      },
+      "authMethods": [],
+      "agentInfo": {
+        "name": "kit",
+        "title": "Kit",
+        "version": "unknown (built from source)"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "cd381baa07d36eb905608a67d22ce73c",
+      "configOptions": [
+        {
+          "currentValue": "ask",
+          "options": [
+            {
+              "value": "ask",
+              "name": "Ask",
+              "description": "Ask before file edits, commands and other tools that change something"
+            },
+            {
+              "value": "auto_edit",
+              "name": "Auto-edit",
+              "description": "Edit files without asking; ask before commands and other tools"
+            },
+            {
+              "value": "auto",
+              "name": "Auto",
+              "description": "Run all tools without asking"
+            }
+          ],
+          "id": "approval",
+          "name": "Approval",
+          "description": "When the agent asks you before it runs a tool",
+          "category": "mode",
+          "type": "select"
+        },
+        {
+          "currentValue": "openai/deepseek-chat",
+          "options": [
+            {
+              "group": "custom",
+              "name": "custom",
+              "options": [
+                {
+                  "value": "custom/custom",
+                  "name": "Custom"
+                }
+              ]
+            },
+            {
+              "group": "openai",
+              "name": "openai",
+              "options": [
+                {
+                  "value": "openai/chatgpt-image-latest",
+                  "name": "chatgpt-image-latest"
+                },
+                {
+                  "value": "openai/gpt-3.5-turbo",
+                  "name": "GPT-3.5-turbo"
+                },
+                {
+                  "value": "openai/gpt-4",
+                  "name": "GPT-4"
+                },
+                {
+                  "value": "openai/gpt-4-turbo",
+                  "name": "GPT-4 Turbo"
+                },
+                {
+                  "value": "openai/gpt-4.1",
+                  "name": "GPT-4.1"
+                },
+                {
+                  "value": "openai/gpt-4.1-mini",
+                  "name": "GPT-4.1 mini"
+                },
+                {
+                  "value": "openai/gpt-4.1-nano",
+                  "name": "GPT-4.1 nano"
+                },
+                {
+                  "value": "openai/gpt-4o",
+                  "name": "GPT-4o"
+                },
+                {
+                  "value": "openai/gpt-4o-2024-05-13",
+                  "name": "GPT-4o (2024-05-13)"
+                },
+                {
+                  "value": "openai/gpt-4o-2024-08-06",
+                  "name": "GPT-4o (2024-08-06)"
+                },
+                {
+                  "value": "openai/gpt-4o-2024-11-20",
+                  "name": "GPT-4o (2024-11-20)"
+                },
+                {
+                  "value": "openai/gpt-4o-mini",
+                  "name": "GPT-4o mini"
+                },
+                {
+                  "value": "openai/gpt-5",
+                  "name": "GPT-5"
+                },
+                {
+                  "value": "openai/gpt-5-mini",
+                  "name": "GPT-5 Mini"
+                },
+                {
+                  "value": "openai/gpt-5-nano",
+                  "name": "GPT-5 Nano"
+                },
+                {
+                  "value": "openai/gpt-5-pro",
+                  "name": "GPT-5 Pro"
+                },
+                {
+                  "value": "openai/gpt-5.1",
+                  "name": "GPT-5.1"
+                },
+                {
+                  "value": "openai/gpt-5.2",
+                  "name": "GPT-5.2"
+                },
+                {
+                  "value": "openai/gpt-5.2-pro",
+                  "name": "GPT-5.2 Pro"
+                },
+                {
+                  "value": "openai/gpt-5.3-codex",
+                  "name": "GPT-5.3 Codex"
+                },
+                {
+                  "value": "openai/gpt-5.3-codex-spark",
+                  "name": "GPT-5.3 Codex Spark"
+                },
+                {
+                  "value": "openai/gpt-5.4",
+                  "name": "GPT-5.4"
+                },
+                {
+                  "value": "openai/gpt-5.4-mini",
+                  "name": "GPT-5.4 mini"
+                },
+                {
+                  "value": "openai/gpt-5.4-nano",
+                  "name": "GPT-5.4 nano"
+                },
+                {
+                  "value": "openai/gpt-5.4-pro",
+                  "name": "GPT-5.4 Pro"
+                },
+                {
+                  "value": "openai/gpt-5.5",
+                  "name": "GPT-5.5"
+                },
+                {
+                  "value": "openai/gpt-5.5-pro",
+                  "name": "GPT-5.5 Pro"
+                },
+                {
+                  "value": "openai/gpt-5.6",
+                  "name": "GPT-5.6"
+                },
+                {
+                  "value": "openai/gpt-5.6-luna",
+                  "name": "GPT-5.6 Luna"
+                },
+                {
+                  "value": "openai/gpt-5.6-sol",
+                  "name": "GPT-5.6 Sol"
+                },
+                {
+                  "value": "openai/gpt-5.6-terra",
+                  "name": "GPT-5.6 Terra"
+                },
+                {
+                  "value": "openai/gpt-6-astra",
+                  "name": "GPT-6 Astra"
+                },
+                {
+                  "value": "openai/gpt-6-luna",
+                  "name": "GPT-6 Luna"
+                },
+                {
+                  "value": "openai/gpt-6-sol",
+                  "name": "GPT-6 Sol"
+                },
+                {
+                  "value": "openai/gpt-6.1-sol",
+                  "name": "GPT-6.1 Sol"
+                },
+                {
+                  "value": "openai/gpt-daybreak-blue-latest",
+                  "name": "Daybreak Blue"
+                },
+                {
+                  "value": "openai/gpt-daybreak-red-latest",
+                  "name": "Daybreak Red"
+                },
+                {
+                  "value": "openai/gpt-image-1",
+                  "name": "gpt-image-1"
+                },
+                {
+                  "value": "openai/gpt-image-1-mini",
+                  "name": "gpt-image-1-mini"
+                },
+                {
+                  "value": "openai/gpt-image-1.5",
+                  "name": "gpt-image-1.5"
+                },
+                {
+                  "value": "openai/gpt-image-2",
+                  "name": "gpt-image-2"
+                },
+                {
+                  "value": "openai/gpt-realtime-2.1",
+                  "name": "GPT-Realtime-2.1"
+                },
+                {
+                  "value": "openai/o1",
+                  "name": "o1"
+                },
+                {
+                  "value": "openai/o1-pro",
+                  "name": "o1-pro"
+                },
+                {
+                  "value": "openai/o3",
+                  "name": "o3"
+                },
+                {
+                  "value": "openai/o3-mini",
+                  "name": "o3-mini"
+                },
+                {
+                  "value": "openai/o3-pro",
+                  "name": "o3-pro"
+                },
+                {
+                  "value": "openai/o4-mini",
+                  "name": "o4-mini"
+                },
+                {
+                  "value": "openai/text-embedding-3-large",
+                  "name": "text-embedding-3-large"
+                },
+                {
+                  "value": "openai/text-embedding-3-small",
+                  "name": "text-embedding-3-small"
+                },
+                {
+                  "value": "openai/text-embedding-ada-002",
+                  "name": "text-embedding-ada-002"
+                }
+              ]
+            },
+            {
+              "group": "openai:current",
+              "name": "openai",
+              "options": [
+                {
+                  "value": "openai/deepseek-chat",
+                  "name": "openai/deepseek-chat"
+                }
+              ]
+            }
+          ],
+          "id": "model",
+          "name": "Model",
+          "description": "The language model for this session",
+          "category": "model",
+          "type": "select"
+        }
+      ]
+    },
+    "session_id": "cd381baa07d36eb905608a67d22ce73c",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
