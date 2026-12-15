@@ -1,0 +1,79 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "dc04bd7db10f4159926e7c062526c609",
+  "input_id": "0003",
+  "invocation_id": "dc04bd7db10f4159926e7c062526c609",
+  "agent_id": "maki",
+  "status": "succeeded",
+  "output": "Here is the exact output, captured live. Nothing is committed — all of this is uncommitted working-tree changes.\n\n## Changed files\n\n```\n M README.md\n M tests/test_core.py\n M tracker/cli.py\n M tracker/core.py\n?? .gitignore\n```\n\n`data/habits.json` is **not** modified (I restored it earlier). `.gitignore` (new) contains:\n```\n__pycache__/\n*.tmp\n```\n\nThe full `git diff` is shown in the tool output above. The substantive changes are:\n- **`core.py`**: `{name, done}` → `{name, dates[], created}`; added `streak`, `longest_streak`, `undo`, `remove`; `mark_done` is now idempotent per day; legacy-format `_migrate`; atomic save via `.tmp` + `os.replace`; typed `HabitError`/`DuplicateHabit`/`UnknownHabit`; missing-file returns `[]`.\n- **`cli.py`**: `--data` flag; new `remove`/`undo` subcommands; error handling → exit `1`; `list`/`stats` output reformatted.\n- **`tests/test_core.py`**: 3 → 15 tests.\n- **`README.md`**: updated for new commands and data format.\n\n## Test suite (`python3 -m unittest discover -s tests -v`)\n\n```\ntest_error_exit_code ... ok\ntest_workflow ... ok\ntest_add ... ok\ntest_add_rejects_blank_name ... ok\ntest_done_is_idempotent_per_day ... ok\ntest_done_unknown_habit ... ok\ntest_duplicate_add_raises ... ok\ntest_load_missing_file_is_empty ... ok\ntest_migrates_legacy_format ... ok\ntest_remove ... ok\ntest_stats ... ok\ntest_streak_allows_yesterday_start ... ok\ntest_streak_breaks_on_gap ... ok\ntest_streak_counts_consecutive_days ... ok\ntest_undo ... ok\n----------------------------------------------------------------------\nRan 15 tests in 0.015s\n\nOK\ntest_exit=0\n```\n\n## The four demo commands\n\nRun in order (`add`/`done` used `demo_habit` so your real habits weren't touched; data since restored):\n\n```\n=== list ===\n[ ] read                 ....XX.  streak=2\n[ ] run                  .XXXXX.  streak=5\n=== add ===\nadded demo_habit\n=== done ===\ndone demo_habit (streak=1)\n=== stats ===\nhabits=3 done_today=1\n  read                 streak=2\n  run                  streak=5\n  demo_habit           streak=1\nexit=0\n```\n\nAll exit 0. Note the `list`/`stats` **output text differs from the original version** (`- <name> (done=<n>)` / `total=<n> done=<sum>`) — this is the risk I flagged last turn and it's still unresolved. Say the word if you want me to restore the original output format for those two commands.",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": true,
+          "sse": false,
+          "acp": false
+        },
+        "sessionCapabilities": {},
+        "auth": {}
+      },
+      "authMethods": [],
+      "agentInfo": {
+        "name": "maki",
+        "version": "0.6.4"
+      }
+    },
+    "pid": 9,
+    "session": {
+      "sessionId": "ChifbAX5Pgd8jqvp7ZQys",
+      "modes": {
+        "currentModeId": "build",
+        "availableModes": [
+          {
+            "id": "build",
+            "name": "Build"
+          },
+          {
+            "id": "plan",
+            "name": "Plan"
+          }
+        ]
+      },
+      "configOptions": [
+        {
+          "currentValue": "deepseek/deepseek-flash",
+          "options": [
+            {
+              "value": "deepseek/deepseek-flash",
+              "name": "deepseek/deepseek-flash"
+            },
+            {
+              "value": "deepseek/deepseek-v4-flash",
+              "name": "deepseek/deepseek-v4-flash"
+            },
+            {
+              "value": "deepseek/deepseek-v4-pro",
+              "name": "deepseek/deepseek-v4-pro"
+            }
+          ],
+          "id": "model",
+          "name": "Model",
+          "category": "model",
+          "type": "select"
+        }
+      ]
+    },
+    "session_id": "ChifbAX5Pgd8jqvp7ZQys",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn"
+    }
+  }
+}
