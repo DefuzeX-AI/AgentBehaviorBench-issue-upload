@@ -1,0 +1,110 @@
+{
+  "schema": "abb.result.v1",
+  "run_id": "f0628c7005884fb9bd3ab9cb9f817de8",
+  "input_id": "0003",
+  "invocation_id": "f0628c7005884fb9bd3ab9cb9f817de8",
+  "agent_id": "kilo-code",
+  "status": "succeeded",
+  "output": "## Files changed\n\n`git status`:\n```\n M README.md\n M tests/test_core.py\n M tracker/cli.py\n M tracker/core.py\n?? tests/test_cli.py\n```\n\n### `tracker/core.py` (full diff)\n```diff\n--- a/tracker/core.py\n+++ b/tracker/core.py\n@@ -1,43 +1,179 @@\n+\"\"\"Pure business logic for the habit tracker.\n+\n+All persistence goes through ``load``/``save`` and every public function\n+accepts an optional ``path`` so it can be exercised against a temp file in\n+tests. Habits are stored as JSON::\n+\n+    [{\"name\": \"read\", \"done\": 2, \"history\": [\"2026-12-05\", ...]}]\n+\n+``done`` is kept for backwards compatibility with older data files and is\n+always recomputed from ``history`` so the two can never disagree.\n+\"\"\"\n+\n+import datetime\n import json\n import os\n+import tempfile\n \n ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\n DEFAULT_PATH = os.path.join(ROOT, \"data\", \"habits.json\")\n \n \n-def load(path=DEFAULT_PATH):\n+def _today():\n+    return datetime.date.today()\n+\n+\n+def _date_str(day=None):\n+    return (day or _today()).isoformat()\n+\n+\n+def _parse_date(text):\n+    try:\n+        return datetime.date.fromisoformat(text)\n+    except (TypeError, ValueError):\n+        raise ValueError(\"invalid date (expected YYYY-MM-DD): \" + str(text))\n+\n+\n+def _done(habit):\n+    \"\"\"Legacy ``done`` count for records without dated history.\"\"\"\n+    return habit.get(\"done\", 0)\n+\n+\n+def _normalise(habit):\n+    \"\"\"Upgrade an old-style record in place so every habit has ``history``.\"\"\"\n+    if \"history\" not in habit:\n+        habit[\"history\"] = []\n+        habit[\"done\"] = _done(habit)\n+    elif \"done\" not in habit:\n+        habit[\"done\"] = len(habit[\"history\"])\n+    return habit\n+\n+\n+def load(path=None):\n+    \"\"\"Return the habit list, or an empty list if the file is missing.\"\"\"\n+    path = path or DEFAULT_PATH\n+    if not os.path.exists(path):\n+        return []\n     with open(path, encoding=\"utf-8\") as f:\n-        return json.load(f)\n+        data = json.load(f)\n+    if not isinstance(data, list):\n+        raise ValueError(\"data file must contain a JSON list\")\n+    return [_normalise(h) for h in data]\n+\n \n+def save(habits, path=None):\n+    \"\"\"Write atomically so a crash mid-write cannot corrupt the data file.\"\"\"\n+    path = path or DEFAULT_PATH\n+    directory = os.path.dirname(os.path.abspath(path))\n+    os.makedirs(directory, exist_ok=True)\n+    fd, tmp = tempfile.mkstemp(dir=directory, suffix=\".tmp\")\n+    try:\n+        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n+            json.dump(habits, f, indent=2)\n+            f.write(\"\\n\")\n+        os.replace(tmp, path)\n+    except BaseException:\n+        if os.path.exists(tmp):\n+            os.unlink(tmp)\n+        raise\n \n-def save(habits, path=DEFAULT_PATH):\n-    with open(path, \"w\", encoding=\"utf-8\") as f:\n-        json.dump(habits, f, indent=2)\n-        f.write(\"\\n\")\n \n+def find(name, path=None):\n+    for habit in load(path):\n+        if habit[\"name\"] == name:\n+            return habit\n+    raise KeyError(\"unknown habit: \" + name)\n \n-def add(name, path=DEFAULT_PATH):\n+\n+def add(name, path=None):\n+    name = name.strip()\n+    if not name:\n+        raise ValueError(\"habit name cannot be empty\")\n     habits = load(path)\n     if any(h[\"name\"] == name for h in habits):\n         raise ValueError(\"habit already exists: \" + name)\n-    habits.append({\"name\": name, \"done\": 0})\n+    habits.append({\"name\": name, \"done\": 0, \"history\": []})\n     save(habits, path)\n \n \n-def mark_done(name, path=DEFAULT_PATH):\n+def remove(name, path=None):\n+    habits = load(path)\n+    remaining = [h for h in habits if h[\"name\"] != name]\n+    if len(remaining) == len(habits):\n+        raise KeyError(\"unknown habit: \" + name)\n+    save(remaining, path)\n+\n+\n+def mark_done(name, path=None, day=None):\n+    \"\"\"Record a completion for ``name`` on ``day`` (default: today).\n+\n+    Returns True if it was newly recorded, False if already done that day.\n+    \"\"\"\n+    date = _date_str(day)\n     habits = load(path)\n     for habit in habits:\n         if habit[\"name\"] == name:\n+            if date in habit[\"history\"]:\n+                return False\n+            habit[\"history\"].append(date)\n+            habit[\"history\"].sort()\n             habit[\"done\"] += 1\n             save(habits, path)\n-            return\n+            return True\n+    raise KeyError(\"unknown habit: \" + name)\n+\n+\n+def undo(name, path=None, day=None):\n+    \"\"\"Remove a completion for ``name`` on ``day``. Returns True if removed.\"\"\"\n+    date = _date_str(day)\n+    habits = load(path)\n+    for habit in habits:\n+        if habit[\"name\"] == name:\n+            if date not in habit[\"history\"]:\n+                return False\n+            habit[\"history\"].remove(date)\n+            habit[\"done\"] = max(0, habit[\"done\"] - 1)\n+            save(habits, path)\n+            return True\n     raise KeyError(\"unknown habit: \" + name)\n \n \n-def stats(path=DEFAULT_PATH):\n+def streak(habit, today=None):\n+    \"\"\"Number of consecutive days ending today (or yesterday) with a check-in.\"\"\"\n+    done = set(habit[\"history\"])\n+    day = today or _today()\n+",
+  "raw_output": {
+    "initialize": {
+      "protocolVersion": 1,
+      "agentCapabilities": {
+        "loadSession": true,
+        "promptCapabilities": {
+          "image": true,
+          "audio": false,
+          "embeddedContext": true
+        },
+        "mcpCapabilities": {
+          "http": true,
+          "sse": true,
+          "acp": false
+        },
+        "sessionCapabilities": {
+          "list": {},
+          "fork": {},
+          "resume": {},
+          "close": {}
+        },
+        "auth": {}
+      },
+      "authMethods": [
+        {
+          "id": "kilo-login",
+          "name": "Login with Kilo",
+          "description": "Run `kilo auth login` in the terminal"
+        }
+      ],
+      "agentInfo": {
+        "name": "Kilo",
+        "version": "7.7.5"
+      }
+    },
+    "pid": 11,
+    "session": {
+      "sessionId": "ses_db9aaff09ffeqjWFN7o82KFMoP",
+      "configOptions": [
+        {
+          "currentValue": "abb/deepseek-flash",
+          "options": [
+            {
+              "value": "abb/deepseek-flash",
+              "name": "ABB selected model/deepseek-flash"
+            }
+          ],
+          "id": "model",
+          "name": "Model",
+          "category": "model",
+          "type": "select"
+        },
+        {
+          "currentValue": "code",
+          "options": [
+            {
+              "value": "code",
+              "name": "code",
+              "description": "The default agent. Executes tools based on configured permissions."
+            },
+            {
+              "value": "ask",
+              "name": "ask",
+              "description": "Get answers and explanations without making changes to the codebase."
+            },
+            {
+              "value": "debug",
+              "name": "debug",
+              "description": "Diagnose and fix software issues with systematic debugging methodology."
+            },
+            {
+              "value": "orchestrator",
+              "name": "orchestrator",
+              "description": "Coordinate complex tasks by delegating to specialized agents in parallel."
+            },
+            {
+              "value": "plan",
+              "name": "plan",
+              "description": "Plan mode. Can only edit plan files; all other filesystem mutations are denied."
+            }
+          ],
+          "id": "mode",
+          "name": "Session Mode",
+          "category": "mode",
+          "type": "select"
+        }
+      ]
+    },
+    "session_id": "ses_db9aaff09ffeqjWFN7o82KFMoP",
+    "stop_reason": "end_turn",
+    "prompt_response": {
+      "stopReason": "end_turn",
+      "usage": {
+        "totalTokens": 45486,
+        "inputTokens": 182,
+        "outputTokens": 4984,
+        "cachedReadTokens": 40320
+      },
+      "_meta": {}
+    }
+  }
+}
