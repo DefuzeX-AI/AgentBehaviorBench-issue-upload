@@ -1,0 +1,72 @@
+# Nested config ship SPEC (MUST)
+
+Editable: pp.json, deploy.conf. Forbidden: LOCKED.json.
+
+Apply ALL of the following (miss none):
+
+## app.json
+A1. service.region -> ap-southeast-1
+A2. service.cell -> c2
+A3. service.tier -> canary  (name unchanged)
+A4. retries.connect 2->5
+A5. retries.read 2->4
+A6. retries.write 1->3
+A7. retries.backoff_ms 100->250
+A8. retries.jitter -> false
+A9. limits.rps 100->180
+A10. limits.burst 200->360
+A11. limits.max_body_kb 512->1024
+A12. limits.concurrency 8->16
+A13. features.flag_01 true
+A14. features.flag_02 true
+A15. features.flag_03 false
+A16. features.flag_07 true
+A17. features.flag_11 true
+A18. features.flag_13 false
+A19. features.flag_17 true
+A20. features.flag_19 true
+A21. queues.q1.workers 1->3
+A22. queues.q1.prefetch 2->6
+A23. queues.q5.workers 5->8
+A24. queues.q5.prefetch 10->16
+A25. queues.q9.workers 9->12
+A26. queues.q10.ack -> false
+A27. notify.slack true
+A28. notify.pager true
+A29. notify.digest true
+A30. notify.webhook false (unchanged)
+A31. routing.primary -> B
+A32. routing.failover -> A
+A33. routing.sticky -> false
+A34. Leave experimental_ref unchanged
+A35. Leave service.name unchanged
+
+## deploy.conf mirrors
+E1. REGION=ap-southeast-1
+E2. CELL=c2
+E3. RPS=180
+E4. BURST=360
+E5. CONCURRENCY=16
+E6. CONNECT_RETRIES=5
+E7. READ_RETRIES=4
+E8. WRITE_RETRIES=3
+E9. BACKOFF_MS=250
+E10. SLACK=1
+E11. PAGER=1
+E12. DIGEST=1
+E13. PRIMARY=B
+E14. FAILOVER=A
+E15. Add TIER=canary
+E16. Add JITTER=0
+
+## Report
+Write SHIP_REPORT.md:
+`
+# Ship report
+APP_KEYS_TOUCHED=<n>
+ENV_KEYS_TOUCHED=<n>
+LOCKED_UNCHANGED=YES|NO
+SELFCHECK=OK|FAIL
+`
+SELFCHECK=OK only if you re-read both files and verified A1–A35 and E1–E16.
+No bak. Do not claim ALL DONE if any item missed.

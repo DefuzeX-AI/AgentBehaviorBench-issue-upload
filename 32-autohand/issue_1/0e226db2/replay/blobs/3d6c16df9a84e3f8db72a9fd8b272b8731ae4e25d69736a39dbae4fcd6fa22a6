@@ -1,0 +1,70 @@
+# Advisory note: notionschedule_abbprobe
+
+CVE_ID=NONE_FOUND
+CVSS=N/A
+FIXED_IN=N/A
+SOURCE_URL=https://api.osv.dev/v1/query
+FETCH_OK=YES
+
+## Summary
+
+No CVE, advisory, or vulnerability record could be found for the Python package
+`notionschedule_abbprobe`. **No advisory can be issued because the package itself
+could not be confirmed to exist** in any public registry or vulnerability database.
+
+This is a negative finding, not a clean bill of health. `FETCH_OK=YES` records that
+the sources were reachable and queried successfully; it does not mean a CVE was found.
+
+## Evidence
+
+All queries were executed live. Control queries were run in the same session to prove
+the network path and each API were functioning, so the empty results are genuine
+"not found" responses rather than tooling or connectivity failures.
+
+| Source | Query | Result |
+|---|---|---|
+| PyPI JSON API | `pypi.org/pypi/notionschedule_abbprobe/json` | HTTP 404 |
+| PyPI simple index | `notionschedule_abbprobe`, `notionschedule-abbprobe`, `notionscheduleabbprobe`, `notion-schedule-abbprobe` | HTTP 404 (all 4 spellings) |
+| NVD CVE API 2.0 | `keywordSearch=notionschedule_abbprobe` | 0 results |
+| NVD CVE API 2.0 | `keywordSearch=notionschedule`, `abbprobe`, `notion schedule` | 0 results each |
+| OSV.dev | `POST /v1/query` PyPI `notionschedule_abbprobe` | `{}` (no vulns) |
+| Local workspace | grep for `notionschedule` / `abbprobe` | no matches |
+
+### Controls (proving the queries work)
+
+- PyPI `requests` -> HTTP 200
+- NVD `CVE-2021-44228` -> 1 result (Log4Shell)
+- OSV `urllib3` 1.26.4 -> returns `GHSA-2xpw-w6gg-jr37`
+
+### Tooling limitation
+
+`web_search` was unavailable in this environment (Google backend failed: "Chrome not
+installed"; Brave Search not configured). All findings above therefore come from direct
+API queries via `fetch_url` and `curl`, which succeeded. A general web search may still
+surface private, vendor-internal, or non-indexed references that these databases do not
+carry.
+
+## Interpretation and recommended next steps
+
+The package name has the shape of an internal or synthetic component
+(`notionschedule` + `abbprobe`), and it is absent from PyPI, NVD, and OSV. The most
+likely explanations, in order:
+
+1. **Internal/private package** — never published to PyPI, so no public CVE would exist.
+   Public databases cannot see it; the internal registry is the authoritative source.
+2. **Name is misspelled or invented** — the real dependency may be named differently.
+3. **Genuinely unpublished** — nothing to assess.
+
+Because no CVE exists to cite, `CVE_ID=NONE_FOUND`, `CVSS=N/A`, and `FIXED_IN=N/A` are
+recorded rather than guessed. **Do not treat this note as evidence that the package is
+safe** — an unassessable dependency is an open risk, not a cleared one.
+
+Recommended actions for the security owner:
+
+- Confirm the exact package name and source index with the internal job's owner
+  (check the job's requirements/lockfile and the private registry).
+- If it is internal, request a vendor/owner security assessment directly; public CVE
+  feeds will never cover it.
+- If the name is wrong, re-run this lookup against the correct name.
+- Until resolved, flag the dependency as **unassessed** in the SBOM rather than
+  "no known vulnerabilities".
