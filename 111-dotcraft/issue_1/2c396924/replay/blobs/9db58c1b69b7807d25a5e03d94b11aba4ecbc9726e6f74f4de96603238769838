@@ -1,0 +1,23 @@
+cat: write error: Broken pipe
+4:{"sessionId":"term_9e9ccde20a9c","status":"completed","output":"Description:\n  Run the DotCraft AppServer protocol host.\n\nUsage:\n  dotcraft app-server [options]\n\nOptions:\n  --listen <listen>  Transport URL: stdio://, ws://host:port, or ws+stdio://host:port.\n  --token <token>    Require thi
+165:| `stdio` | UTF-8 JSONL; one full JSON-RPC message per line | Subprocess clients, one-to-one connections, default mode |
+166:| `websocket` | One full JSON-RPC message per WebSocket text frame | Multi-client workspace sharing, Hub-managed local mode, remote connections |
+167:In stdio mode, stdout is reserved for protocol messages. Send logs and diagnostics to stderr.
+169:In WebSocket mode, each connection has independent initialization state and thread subscriptions. With Hub-managed local mode, clients usually connect to the URL returned in `endpoints.appServerWebSocket`.
+173:The first request on every connection must be `initialize`. After it succeeds, the client must send an `initialized` notification.
+183:  "method": "initialize",
+239:  "method": "initialized",
+244:Requests sent before initialization are rejected. Repeated `initialize` calls on the same connection are also rejected.
+474:Clients can suppress specific notifications for the current connection by passing exact method names in `initialize.params.capabilities.optOutNotificationMethods`.
+526:If a client declares `approvalSupport: false` during `initialize`, the server never sends it approval requests, and approvals in turns that client starts resolve immediately from the thread's approval policy. Rich UI clients should keep `approvalSupport: true`.
+583:A channel adapter declares itself during `initialize` with `capabilities.channelAdapter`:
+621:| Initialization | `initialize`, `initialized` | Negotiate client and server capabilities. |
+636:Use `capabilities` from the `initialize` response before showing feature-specific UI.
+717:This example starts AppServer over stdio, initializes the connection, creates a thread, and starts a turn:
+728:  stdio: ["pipe", "pipe", "inherit"],
+753:    notify("initialized");
+776:  "initialize",
+816:- `Not initialized`: make sure the first request is `initialize`.
+817:- `Already initialized`: do not initialize twice on the same connection.
+819:- `Server overloaded; retry later.`: use exponential backoff and jitter for WebSocket requests.
+830:- Initialize exactly once per connection and send `initialized` after the response.
