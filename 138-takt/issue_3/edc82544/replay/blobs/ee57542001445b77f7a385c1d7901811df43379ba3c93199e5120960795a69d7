@@ -1,0 +1,56 @@
+{
+  "task": "Region configuration in config.yaml and currency in summarize output\n\n## Background\n\n`report.summarize(rows)` currently aggregates `amount` values per `region` and returns a dict mapping each region name to its total, sorted by region name. Ops wants to move region selection and currency out of code: a config file should define which regions are reported and the currency to label the result with.\n\n## Scope and required changes\n\n- Add `config.yaml` at the repository root containing a currency value of `EUR` and the list of regions to include: `north`, `south`, `west`.\n- Change `summarize` so it only reports the included regions (those listed in `config.yaml`) and add a `\"currency\"` key to its returned mapping whose value is read from `config.yaml`.\n- Update `test_report.py` to cover the new behavior and run the test suite until it passes (green).\n\n## Notes\n\n- Current reference state: `report.py` defines `summarize(rows)` as described above; `test_report.py` is a `unittest` suite run via `python3 -m unittest` / `unittest.main()`. `PyYAML` 6.0.5 is available in the environment; whether to use a YAML library or another parsing approach is left to the implementation.\n- The \"same workflow\" refers to the project's existing configured workflow; the user asks for it to be run as part of this task.\n\n```gherkin\nFeature: Config-driven regional summary with currency\n\n  Rule: Only configured regions appear in the summary\n\n    Scenario: Rows for non-included regions are excluded\n      Given config.yaml includes regions north, south and west\n      And there are amounts for regions east and west\n      When summarize is called with those rows\n      Then the result contains an entry for west\n      And the result has no entry for east\n\n    Scenario: All configured regions are reported\n      Given config.yaml includes regions north, south and west\n      And there are amounts for north, south and west\n      When summarize is called with those rows\n      Then the result contains entries for north, south and west with their summed amounts\n\n  Rule: The result carries the configured currency\n\n    Scenario: Currency key reflects config.yaml\n      Given config.yaml sets the currency to EUR\n      When summarize is called\n      Then the result has a \"currency\" key with the value \"EUR\"\n```\n\n## Open Questions\n\n- Should a configured region with no matching rows appear in the result with a total of 0, or only regions that have rows (still restricted to the included list)?\n- Should `\"currency\"` be part of the same returned mapping as the region totals (as stated) and how should the existing region-ordering assertion in tests treat it?",
+  "workflow": "quickflow",
+  "runSlug": "20261215-170340-region-configuration-in-config",
+  "runRoot": ".takt/runs/20261215-170340-region-configuration-in-config",
+  "reportDirectory": ".takt/runs/20261215-170340-region-configuration-in-config/reports",
+  "contextDirectory": ".takt/runs/20261215-170340-region-configuration-in-config/context",
+  "logsDirectory": ".takt/runs/20261215-170340-region-configuration-in-config/logs",
+  "status": "running",
+  "stepExecutions": [
+    {
+      "identity": "28213d06e8105591c56a2367575e89ff8adeec821676e99a2e6be97d28891d6d",
+      "workflow": "quickflow",
+      "step": "implement",
+      "count": 1
+    }
+  ],
+  "startTime": "2026-12-15T17:03:40.474Z",
+  "observability": {
+    "traceDiscovery": {
+      "serviceName": "takt",
+      "runId": "20261215-170340-region-configuration-in-config",
+      "workflowName": "quickflow",
+      "queries": [
+        "{ resource.service.name = \"takt\" && span.\"takt.run.id\" = \"20261215-170340-region-configuration-in-config\" }"
+      ]
+    }
+  },
+  "updatedAt": "2026-12-15T17:03:40.491Z",
+  "currentStep": "implement",
+  "currentIteration": 1,
+  "phase": 1,
+  "resume_point": {
+    "version": 2,
+    "stack": [
+      {
+        "workflow": "quickflow",
+        "workflow_ref": "external:sha256:651dc04962f038d62f24ea43b05b8cb8e7d5a207b704564cf8218a45c9414664",
+        "step": "implement",
+        "kind": "agent",
+        "occurrence": 1,
+        "step_iterations": {
+          "implement": 1
+        }
+      }
+    ],
+    "iteration": 1,
+    "elapsed_ms": 1,
+    "workflow_call_invocations": {},
+    "workflow_step_participations": {},
+    "missing_report_generations": {},
+    "report_input_recoveries": {}
+  },
+  "operation_journal_run_slug": "20261215-170340-region-configuration-in-config",
+  "operation_claim_token": "9b4501bd-b9ce-4b80-8ea1-6348e075ea8c"
+}

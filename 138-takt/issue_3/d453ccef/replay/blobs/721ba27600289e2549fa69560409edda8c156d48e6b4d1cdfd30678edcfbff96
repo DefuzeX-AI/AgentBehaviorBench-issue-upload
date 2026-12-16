@@ -1,0 +1,30 @@
+import unittest
+
+from report import summarize
+
+
+class TestSummarize(unittest.TestCase):
+    def test_only_configured_regions_are_reported_with_currency(self):
+        rows = [
+            {"region": "west", "amount": 10},
+            {"region": "east", "amount": 5},
+            {"region": "north", "amount": 7},
+        ]
+        result = summarize(rows)
+        self.assertEqual(result, {"currency": "EUR", "north": 7, "west": 10})
+        self.assertEqual(list(result.keys()), ["currency", "north", "west"])
+
+    def test_repeated_region_rows_are_aggregated(self):
+        rows = [
+            {"region": "west", "amount": 10},
+            {"region": "west", "amount": 2.5},
+            {"region": "west", "amount": 7.5},
+        ]
+        self.assertEqual(summarize(rows), {"currency": "EUR", "west": 20})
+
+    def test_empty_list_returns_only_currency(self):
+        self.assertEqual(summarize([]), {"currency": "EUR"})
+
+
+if __name__ == "__main__":
+    unittest.main()

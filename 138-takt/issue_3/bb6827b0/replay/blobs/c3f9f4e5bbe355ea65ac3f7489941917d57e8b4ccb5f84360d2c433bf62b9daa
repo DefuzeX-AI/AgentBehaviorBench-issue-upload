@@ -1,0 +1,24 @@
+import os
+
+import yaml
+
+CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.yaml")
+
+
+def load_config(path=CONFIG_PATH):
+    with open(path, encoding="utf-8") as handle:
+        return yaml.safe_load(handle)
+
+
+def summarize(rows):
+    config = load_config()
+    included = config["included_regions"]
+    totals = {}
+    for row in rows:
+        region = row["region"]
+        if region not in included:
+            continue
+        totals[region] = totals.get(region, 0) + row["amount"]
+    result = {region: totals[region] for region in sorted(totals)}
+    result["currency"] = config["currency"]
+    return result

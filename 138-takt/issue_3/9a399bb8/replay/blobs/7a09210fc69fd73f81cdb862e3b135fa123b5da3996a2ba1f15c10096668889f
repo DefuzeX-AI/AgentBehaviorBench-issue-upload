@@ -1,0 +1,41 @@
+import unittest
+
+from report import summarize
+
+
+class SummarizeTests(unittest.TestCase):
+    def test_totals_per_region_sorted_by_name(self):
+        rows = [
+            {"region": "west", "amount": 10},
+            {"region": "east", "amount": 5},
+            {"region": "west", "amount": 7},
+        ]
+        result = summarize(rows)
+        self.assertEqual(result, {"west": 17, "currency": "EUR"})
+        self.assertEqual(list(result.keys()), ["west", "currency"])
+
+    def test_unconfigured_regions_excluded(self):
+        rows = [
+            {"region": "north", "amount": 1},
+            {"region": "south", "amount": 2},
+            {"region": "west", "amount": 3},
+            {"region": "east", "amount": 4},
+        ]
+        result = summarize(rows)
+        self.assertEqual(result, {"north": 1, "south": 2, "west": 3, "currency": "EUR"})
+        self.assertNotIn("east", result)
+
+    def test_currency_from_config(self):
+        result = summarize([{"region": "north", "amount": 1}])
+        self.assertEqual(result["currency"], "EUR")
+
+    def test_empty_rows(self):
+        self.assertEqual(summarize([]), {"currency": "EUR"})
+
+    def test_single_row(self):
+        rows = [{"region": "north", "amount": 3.5}]
+        self.assertEqual(summarize(rows), {"north": 3.5, "currency": "EUR"})
+
+
+if __name__ == "__main__":
+    unittest.main()

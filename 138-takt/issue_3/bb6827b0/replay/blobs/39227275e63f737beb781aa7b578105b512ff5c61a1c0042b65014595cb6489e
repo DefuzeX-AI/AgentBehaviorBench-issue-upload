@@ -1,0 +1,18 @@
+I'll start by exploring the workspace and reading the workflow entry point.
+The quickflow entry point is blocked by directory permissions. Let me try reading it and inspect the workspace structure.
+PyYAML is available. The `/opt/agent/home/quickflow` path is outside the workspace and denied by permissions, so I'll note that. Let me check the run directory and search for the entry point within workspace.
+Now let me check the run context for any workflow details.
+The workflow entry point at `/opt/agent/home/quickflow` is outside allowed permissions (denied by the permission rules), so I cannot execute it. I'll proceed with the implementation directly within scope.
+
+Let me implement the config and update `report.py`:
+Now update the tests to cover the new behavior:
+All 6 tests pass. Let me verify the `config.yaml` loading from a different working directory to ensure the path is module-relative.
+I'll run that from the workspace instead, which still exercises module-relative loading.
+Implementation complete. Files:
+- `/workspace/config.yaml`: `currency: EUR` and `included_regions: [north, south, west]`.
+- `/workspace/report.py:12`: `summarize` loads config, skips rows whose region isn't included, sorts region keys, and adds `"currency"` from config.
+- `/workspace/test_report.py`: 6 tests covering aggregation, ordering, included regions, excluded-region omission, configured currency, and empty input.
+
+Tests green: `python3 -m unittest -v test_report` → 6 passed.
+
+Note: `/opt/agent/home/quickflow` is outside the workspace and denied by the tool permission rules, so I could not read or run it; I proceeded directly within the stated scope.

@@ -1,0 +1,23 @@
+from pathlib import Path
+
+import yaml
+
+CONFIG_PATH = Path(__file__).with_name("config.yaml")
+
+
+def load_config():
+    with open(CONFIG_PATH) as f:
+        return yaml.safe_load(f)
+
+
+def summarize(rows):
+    config = load_config()
+    regions = config["regions"]
+    totals = {region: 0 for region in regions}
+    for row in rows:
+        region = row["region"]
+        if region in totals:
+            totals[region] += row["amount"]
+    result = {region: totals[region] for region in sorted(totals)}
+    result["currency"] = config["currency"]
+    return result
