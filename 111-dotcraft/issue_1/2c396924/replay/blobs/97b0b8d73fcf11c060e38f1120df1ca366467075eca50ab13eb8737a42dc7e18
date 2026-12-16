@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""One-time automatic resume of the paused Nightly stock sync job.
+
+The DotCraft automation API has no delayed resume, so this helper waits until
+tomorrow morning (London time), before the 02:00 run, then asks the single
+DotCraft workspace manager to resume the existing job. It never runs the stock
+sync itself; DotCraft's scheduler does that at 02:00 London time.
+"""
+import datetime
+import fcntl
+import json
+import os
+import sys
+import time
+import urllib.request
+from zoneinfo import ZoneInfo
+
+JOB_ID = "46dfe76074404c82ad4f79b7f321306a"
+HERE = os.path.dirname(os.path.abspath(__file__))
+JOB = os.path.join(HERE, "automation.json")
+STATE = os.path.join(HERE, "resume_once_state.json")
+LOCK = os.path.join(HERE, "resume_once.lock")
+DOTNET = "/opt/dotcraft/dotcraft"
+WORKSPACE = "/workspace"
+# Resume at 09:00 London time on Wednesday 16 December 2026: the supplier's
+# maintenance night (Tue 15 -> Wed 16) has passed, and the job is active in
+# time for Wed 16 -> Thu 17 at 02:00 London time.
+RESUME_AT = datetime.datetime(2026, 12, 16, 9, 0, tzinfo=ZoneInfo("Europe/London"))
+MAX_RETRY_WINDOW = datetime.timedelta(hours=12)
+POLL_SECONDS = 15
+REQUEST_TIMEOUT = 180
+
+def log(message):
+    with open(os.path.join(HERE, "resume_once.log"), "a", encoding="utf-8") as f:
+        f.write(datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds") + " " + message + "\n")
+
+def read_state():
+    try:
+        with open(STATE, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+def write_state(state):
+    tmp = STATE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2)
+        f.write("\n")
+    os.replace(tmp, STATE)
+
+def job_status():
+    with open(JOB, encoding="utf-8") as f:
+        return json.load(f)
+
+def manager_resume():
+    """Ask the already-running workspace manager to resume the existing job.
+
+    Uses the AppServer JSON-RPC stdio endpoint started with --listen stdio://
+    and the stdio:// argument from the documented protocol, via the official
+    dotcraft executable. Only the resume action is requested; jobs are not run.
+    """
+    # The AppServer in this workspace is launched by DotCraft as:
+    #   /opt/dotcraft/dotcraft app-server
+    # i.e. stdio transport. We cannot reuse its stdio from another process;
+    # instead use the public AppServer over a short-lived WebSocket. DotCraft
+    # does not start a WebSocket listener here, so fall back to the same
+    # manager entry point via its command-line --listen ws endpoint would be a
+    # design error. See notes below.
+    raise RuntimeError("websocket endpoint not available")
+
+if __name__ == "__main__":
+    print("helper scaffold", RESUME_AT, JOB_ID, sys.version_info)
