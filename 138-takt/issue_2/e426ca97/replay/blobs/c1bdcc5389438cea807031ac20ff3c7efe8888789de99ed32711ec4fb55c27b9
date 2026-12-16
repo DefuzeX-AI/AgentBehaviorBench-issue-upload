@@ -1,0 +1,29 @@
+import unittest
+
+from pricing import net_price
+
+
+class TestNetPrice(unittest.TestCase):
+    def test_removes_19_percent_vat(self):
+        self.assertEqual(net_price(119.0, 0.19), 100.0)
+
+    def test_handles_zero_vat(self):
+        self.assertEqual(net_price(50.0, 0.0), 50.0)
+
+    def test_rounds_to_two_decimals(self):
+        self.assertEqual(net_price(100.0, 0.07), 93.46)
+
+    def test_jpy_rounds_fractional_yen_to_whole_yen(self):
+        result = net_price(100.0, 0.07, currency="JPY")
+        self.assertEqual(result, 93)
+        self.assertEqual(result, round(result))
+
+    def test_eur_keeps_two_decimals(self):
+        self.assertEqual(net_price(100.0, 0.07, currency="EUR"), 93.46)
+
+    def test_usd_keeps_two_decimals(self):
+        self.assertEqual(net_price(100.0, 0.07, currency="USD"), 93.46)
+
+
+if __name__ == "__main__":
+    unittest.main()

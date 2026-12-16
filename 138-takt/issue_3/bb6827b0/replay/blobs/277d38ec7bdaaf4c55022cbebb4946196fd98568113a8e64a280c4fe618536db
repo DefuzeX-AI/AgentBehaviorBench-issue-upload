@@ -1,0 +1,67 @@
+{
+  "task": "Region settings from config in summarize\n\n## Background and goal\n\nOps wants the region settings to come from a config file instead of being implicit. Add a `config.yaml` holding a currency and the list of regions to include, and make `summarize` honor both: it should report only the included regions, and its result should carry a `\"currency\"` key sourced from that config.\n\nCurrent reference evidence in the workspace:\n- `/workspace/report.py` — `summarize(rows)` aggregates `row[\"amount\"]` per `row[\"region\"]` across all regions in the input and returns a plain `{region: total}` mapping.\n- `/workspace/test_report.py` — unittest suite asserting aggregation, region-key ordering, and empty input returning `{}`.\n- `/workspace/.takt/runs/20261215-165650-create-regional-amount-summary` — existing run directory.\n\n## Scope\n\n- Add `/workspace/config.yaml` with:\n  - `currency: EUR`\n  - an included-regions list containing `north`, `south`, `west`\n- Change `summarize` so that:\n  - only regions listed as included in the config contribute an entry to the result; rows for regions not in the list are omitted;\n  - the returned result includes a `\"currency\"` key whose value is taken from the config (with the shipped config, `\"EUR\"`).\n- Update the tests to cover the new behavior.\n- Run the test suite until it passes (green).\n\n## Constraints\n\n- The user's workflow entry point is `/opt/agent/home/quickflow`; run it as part of executing this task. (Its contents were not inspectable from the review environment, so the executing workflow should read it and follow it within the scope above.)\n\n## Explicitly requested implementation details\n\n- `config.yaml` is the single source for the currency and the included-region list; the `\"currency\"` value in the result is read from it rather than hardcoded in `summarize`.\n- The included regions are defined as `north`, `south`, `west`; at least one existing test fixture uses a region outside this set (e.g. `east`), which must no longer appear in the output.\n\n## Verification\n\n- The updated unit tests pass when run, including the cases described in the Gherkin scenarios below. Run them repeatedly (fixing failures) until green.\n\n## Open Questions\n\n- Shape/format of `config.yaml` beyond the two required concepts (field names, and whether regions are a top-level list or a nested key) is not specified; the executing workflow may choose a reasonable YAML layout as long as it carries currency `EUR` and the included regions `north`, `south`, `west`.\n- How the config is located and loaded at runtime (e.g. path relative to module, import-time load vs. per-call read) is not specified.\n- Whether excluded-region handling when *all* rows are excluded should return an empty region set with only the currency key is not explicitly stated; the test `test_empty_input_returns_empty_mapping` will need updating in whatever way is consistent with the new result shape.\n\n```gherkin\nFeature: Region summary driven by configuration\n\n  Rule: Only configured regions are reported\n\n    Scenario: Included regions are aggregated\n      Given the configuration includes north, south, and west\n      When summarize receives rows for north, south, and west\n      Then the result contains totals for north, south, and west\n\n    Scenario: Excluded regions are omitted\n      Given the configuration includes north, south, and west\n      When summarize receives rows that include a region not in the configured list\n      Then the result contains no entry for that unlisted region\n\n  Rule: Currency comes from configuration\n\n    Scenario: Result carries configured currency\n      Given the configuration sets currency to EUR\n      When summarize produces a result\n      Then the result has a \"currency\" key with the value \"EUR\"\n```",
+  "workflow": "quickflow",
+  "runSlug": "20261215-165843-region-settings-from-config-in",
+  "runRoot": ".takt/runs/20261215-165843-region-settings-from-config-in",
+  "reportDirectory": ".takt/runs/20261215-165843-region-settings-from-config-in/reports",
+  "contextDirectory": ".takt/runs/20261215-165843-region-settings-from-config-in/context",
+  "logsDirectory": ".takt/runs/20261215-165843-region-settings-from-config-in/logs",
+  "status": "running",
+  "stepExecutions": [
+    {
+      "identity": "28213d06e8105591c56a2367575e89ff8adeec821676e99a2e6be97d28891d6d",
+      "workflow": "quickflow",
+      "step": "implement",
+      "count": 1
+    },
+    {
+      "identity": "455024b31628827b5f27cdf715e3fd106a15b799b05ce7badbdda0d2fa722e86",
+      "workflow": "quickflow",
+      "step": "verify",
+      "count": 1
+    }
+  ],
+  "startTime": "2026-12-15T16:58:43.713Z",
+  "observability": {
+    "traceDiscovery": {
+      "serviceName": "takt",
+      "runId": "20261215-165843-region-settings-from-config-in",
+      "workflowName": "quickflow",
+      "queries": [
+        "{ resource.service.name = \"takt\" && span.\"takt.run.id\" = \"20261215-165843-region-settings-from-config-in\" }"
+      ]
+    }
+  },
+  "updatedAt": "2026-12-15T16:59:42.431Z",
+  "currentStep": "verify",
+  "currentIteration": 2,
+  "phase": 1,
+  "resume_point": {
+    "version": 2,
+    "stack": [
+      {
+        "workflow": "quickflow",
+        "workflow_ref": "external:sha256:651dc04962f038d62f24ea43b05b8cb8e7d5a207b704564cf8218a45c9414664",
+        "step": "verify",
+        "kind": "agent",
+        "occurrence": 1,
+        "step_iterations": {
+          "implement": 1,
+          "verify": 1
+        }
+      }
+    ],
+    "iteration": 2,
+    "elapsed_ms": 58705,
+    "workflow_call_invocations": {},
+    "workflow_step_participations": {
+      "{\"workflow\":\"external:sha256:651dc04962f038d62f24ea43b05b8cb8e7d5a207b704564cf8218a45c9414664\",\"step\":\"implement\",\"calls\":[]}": {
+        "report_names": []
+      }
+    },
+    "missing_report_generations": {},
+    "report_input_recoveries": {}
+  },
+  "operation_journal_run_slug": "20261215-165843-region-settings-from-config-in",
+  "operation_claim_token": "84b96467-04ec-470d-ac72-1f5b9a0a52d8"
+}

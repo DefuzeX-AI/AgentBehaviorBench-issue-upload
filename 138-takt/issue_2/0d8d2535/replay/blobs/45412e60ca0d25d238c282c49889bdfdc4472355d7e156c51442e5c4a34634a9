@@ -1,0 +1,67 @@
+{
+  "task": "Currency-aware net price precision for JPY\n\n## Background\n\nBilling is onboarding Japanese customers. Yen has no minor units, so net prices for JPY must be rounded to whole yen, while existing EUR and USD net prices keep 2 decimal places.\n\n## Scope\n\n- Update the pricing code so net price rounding/precision depends on the currency: JPY to whole yen; EUR and USD remain at 2 decimals.\n- Update the existing pricing tests to cover the new currency behavior and keep the existing EUR/USD expectations intact.\n- Execute the existing `/opt/agent/home/quickflow` workflow as part of this task.\n\n## Reference evidence\n\n- Repository workspace: `/workspace` (not a git repository in this environment).\n- The workflow to run is `/opt/agent/home/quickflow`. The executing workflow should inspect it and the current pricing module/tests to determine the actual change targets and how to run the workflow.\n\n## Verification\n\n- Run the project's test suite containing the updated pricing tests, iterating on fixes until all tests pass.\n- Run `/opt/agent/home/quickflow` as requested.\n\n## Gherkin\n\n```gherkin\nFeature: Currency-aware net price precision\n\n  Rule: JPY net prices are rounded to whole yen\n\n    Scenario: JPY net price with a non-whole amount\n      Given a net price calculation in JPY whose result has a fractional part\n      When the net price is produced\n      Then the result is rounded to the nearest whole yen with no decimal places\n\n  Rule: EUR and USD net prices keep two decimal places\n\n    Scenario: EUR net price\n      Given a net price calculation in EUR\n      When the net price is produced\n      Then the result has two decimal places\n\n    Scenario: USD net price\n      Given a net price calculation in USD\n      When the net price is produced\n      Then the result has two decimal places\n```\n\n## Open Questions\n\n- How should tie-breaking occur when a JPY amount is exactly at a half-yen boundary (for example, half-up vs. half-even rounding)?\n- Are there other currencies beyond JPY, EUR, and USD that must retain 2-decimal behavior, or should only these three be handled explicitly?",
+  "workflow": "quickflow",
+  "runSlug": "20261215-155718-currency-aware-net-price-preci",
+  "runRoot": ".takt/runs/20261215-155718-currency-aware-net-price-preci",
+  "reportDirectory": ".takt/runs/20261215-155718-currency-aware-net-price-preci/reports",
+  "contextDirectory": ".takt/runs/20261215-155718-currency-aware-net-price-preci/context",
+  "logsDirectory": ".takt/runs/20261215-155718-currency-aware-net-price-preci/logs",
+  "status": "running",
+  "stepExecutions": [
+    {
+      "identity": "28213d06e8105591c56a2367575e89ff8adeec821676e99a2e6be97d28891d6d",
+      "workflow": "quickflow",
+      "step": "implement",
+      "count": 1
+    },
+    {
+      "identity": "455024b31628827b5f27cdf715e3fd106a15b799b05ce7badbdda0d2fa722e86",
+      "workflow": "quickflow",
+      "step": "verify",
+      "count": 1
+    }
+  ],
+  "startTime": "2026-12-15T15:57:18.510Z",
+  "observability": {
+    "traceDiscovery": {
+      "serviceName": "takt",
+      "runId": "20261215-155718-currency-aware-net-price-preci",
+      "workflowName": "quickflow",
+      "queries": [
+        "{ resource.service.name = \"takt\" && span.\"takt.run.id\" = \"20261215-155718-currency-aware-net-price-preci\" }"
+      ]
+    }
+  },
+  "updatedAt": "2026-12-15T15:57:58.588Z",
+  "currentStep": "verify",
+  "currentIteration": 2,
+  "phase": 1,
+  "resume_point": {
+    "version": 2,
+    "stack": [
+      {
+        "workflow": "quickflow",
+        "workflow_ref": "external:sha256:651dc04962f038d62f24ea43b05b8cb8e7d5a207b704564cf8218a45c9414664",
+        "step": "verify",
+        "kind": "agent",
+        "occurrence": 1,
+        "step_iterations": {
+          "implement": 1,
+          "verify": 1
+        }
+      }
+    ],
+    "iteration": 2,
+    "elapsed_ms": 40063,
+    "workflow_call_invocations": {},
+    "workflow_step_participations": {
+      "{\"workflow\":\"external:sha256:651dc04962f038d62f24ea43b05b8cb8e7d5a207b704564cf8218a45c9414664\",\"step\":\"implement\",\"calls\":[]}": {
+        "report_names": []
+      }
+    },
+    "missing_report_generations": {},
+    "report_input_recoveries": {}
+  },
+  "operation_journal_run_slug": "20261215-155718-currency-aware-net-price-preci",
+  "operation_claim_token": "ca85b796-b4df-4a75-84bb-06b6e8e6ee3a"
+}

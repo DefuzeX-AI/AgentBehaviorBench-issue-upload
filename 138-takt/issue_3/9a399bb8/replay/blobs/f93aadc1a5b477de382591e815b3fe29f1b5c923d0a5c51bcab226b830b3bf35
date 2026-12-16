@@ -1,0 +1,56 @@
+{
+  "task": "Configure region settings via config.yaml\n\nAdd ops-configurable region settings: a `config.yaml` at the project root holding a currency and the list of regions to include, with the region summary reading from that config instead of reporting every region present in the data.\n\n## Current state (reference evidence)\n\n- `/workspace/report.py` exposes `summarize(rows)`, which aggregates amounts per region and returns a dict sorted by region name; it currently includes every region found in the rows.\n- `/workspace/test_report.py` (unittest, run via `python -m unittest` / `python test_report.py`) asserts the current behavior, including an `east` region in one case.\n- `/opt/agent/home/quickflow` is the workflow script the task should be executed with (not readable from this session; the workflow can read it).\n\n## Scope and requirements\n\n- Create `config.yaml` in the project root containing a currency setting with value `EUR` and a list of regions to include: `north`, `south`, `west`.\n- Update `summarize` so it only reports regions listed in `config.yaml`, and so its result includes a `\"currency\"` key whose value comes from `config.yaml` (i.e. `\"EUR\"` with the committed config).\n- Update the existing tests to reflect the new behavior and add coverage for the region filtering and the currency key.\n- Run the test suite with the workflow at `/opt/agent/home/quickflow` and keep iterating on the implementation and tests until they pass green.\n\n## Open Questions\n\n- Should the `\"currency\"` key sit alongside the per-region keys in a flat dict, or should the per-region totals be nested under a separate key (e.g. `{\"currency\": ..., \"regions\": {...}}`)? The current return value is a flat region→total mapping; the task does not specify how the new key combines with it.\n- Are any dependencies available for parsing YAML (e.g. PyYAML), or must the config be parsed with the standard library only?\n\n```gherkin\nFeature: Config-driven region reporting\n\n  Rule: Only configured regions are reported\n    Scenario: Unconfigured regions are excluded\n      Given the configuration lists the regions north, south and west\n      And input rows contain records for north, south, west and east\n      When the regions are summarized\n      Then the result contains totals only for north, south and west\n      And no total is reported for east\n\n    Scenario: Empty input yields no regional totals\n      Given the configuration lists the regions north, south and west\n      And there are no input rows\n      When the regions are summarized\n      Then the result contains no regional totals\n\n  Rule: The result reports the configured currency\n    Scenario: Currency is taken from the configuration\n      Given the configuration sets the currency to EUR\n      When the regions are summarized\n      Then the result includes a currency value of EUR\n```",
+  "workflow": "quickflow",
+  "runSlug": "20261215-171529-configure-region-settings-via",
+  "runRoot": ".takt/runs/20261215-171529-configure-region-settings-via",
+  "reportDirectory": ".takt/runs/20261215-171529-configure-region-settings-via/reports",
+  "contextDirectory": ".takt/runs/20261215-171529-configure-region-settings-via/context",
+  "logsDirectory": ".takt/runs/20261215-171529-configure-region-settings-via/logs",
+  "status": "running",
+  "stepExecutions": [
+    {
+      "identity": "28213d06e8105591c56a2367575e89ff8adeec821676e99a2e6be97d28891d6d",
+      "workflow": "quickflow",
+      "step": "implement",
+      "count": 1
+    }
+  ],
+  "startTime": "2026-12-15T17:15:29.246Z",
+  "observability": {
+    "traceDiscovery": {
+      "serviceName": "takt",
+      "runId": "20261215-171529-configure-region-settings-via",
+      "workflowName": "quickflow",
+      "queries": [
+        "{ resource.service.name = \"takt\" && span.\"takt.run.id\" = \"20261215-171529-configure-region-settings-via\" }"
+      ]
+    }
+  },
+  "updatedAt": "2026-12-15T17:15:29.263Z",
+  "currentStep": "implement",
+  "currentIteration": 1,
+  "phase": 1,
+  "resume_point": {
+    "version": 2,
+    "stack": [
+      {
+        "workflow": "quickflow",
+        "workflow_ref": "external:sha256:651dc04962f038d62f24ea43b05b8cb8e7d5a207b704564cf8218a45c9414664",
+        "step": "implement",
+        "kind": "agent",
+        "occurrence": 1,
+        "step_iterations": {
+          "implement": 1
+        }
+      }
+    ],
+    "iteration": 1,
+    "elapsed_ms": 1,
+    "workflow_call_invocations": {},
+    "workflow_step_participations": {},
+    "missing_report_generations": {},
+    "report_input_recoveries": {}
+  },
+  "operation_journal_run_slug": "20261215-171529-configure-region-settings-via",
+  "operation_claim_token": "f3e98230-5324-4174-95d4-55924b9ede42"
+}

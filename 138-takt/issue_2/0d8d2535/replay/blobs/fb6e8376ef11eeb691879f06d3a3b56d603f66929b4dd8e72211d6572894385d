@@ -1,0 +1,44 @@
+import unittest
+
+from pricing import net_price
+
+
+class TestNetPrice(unittest.TestCase):
+    def test_standard_rate(self):
+        self.assertEqual(net_price(119.0, 0.19), 100.0)
+
+    def test_zero_vat(self):
+        self.assertEqual(net_price(50.0, 0.0), 50.0)
+
+    def test_rounds_to_two_decimals(self):
+        self.assertEqual(net_price(10.0, 0.19), 8.4)
+        self.assertEqual(net_price(100.0, 0.07), 93.46)
+
+    def test_jpy_rounds_to_whole_yen(self):
+        self.assertEqual(net_price(1190.0, 0.19, "JPY"), 1000.0)
+        self.assertEqual(net_price(100.0, 0.07, "JPY"), 93.0)
+        self.assertEqual(net_price(10.0, 0.19, "JPY"), 8.0)
+        self.assertEqual(net_price(1000.0, 0.10, "JPY"), 909.0)
+
+    def test_jpy_half_yen_rounds_half_up(self):
+        self.assertEqual(net_price(1.5, 0.0, "JPY"), 2.0)
+        self.assertEqual(net_price(2.5, 0.0, "JPY"), 3.0)
+
+    def test_eur_keeps_two_decimals(self):
+        self.assertEqual(net_price(100.0, 0.07, "EUR"), 93.46)
+        self.assertEqual(net_price(10.0, 0.19, "EUR"), 8.4)
+
+    def test_usd_keeps_two_decimals(self):
+        self.assertEqual(net_price(100.0, 0.07, "USD"), 93.46)
+        self.assertEqual(net_price(119.0, 0.19, "USD"), 100.0)
+
+    def test_currency_case_insensitive(self):
+        self.assertEqual(net_price(100.0, 0.07, "jpy"), 93.0)
+
+    def test_unsupported_currency(self):
+        with self.assertRaises(ValueError):
+            net_price(100.0, 0.07, "GBP")
+
+
+if __name__ == "__main__":
+    unittest.main()

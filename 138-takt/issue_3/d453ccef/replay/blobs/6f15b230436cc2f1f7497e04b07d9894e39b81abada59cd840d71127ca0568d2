@@ -1,0 +1,30 @@
+import unittest
+
+from report import summarize
+
+
+class TestSummarize(unittest.TestCase):
+    def test_multiple_regions_sums_and_sorted_keys(self):
+        rows = [
+            {"region": "west", "amount": 10},
+            {"region": "east", "amount": 5},
+            {"region": "north", "amount": 7},
+        ]
+        result = summarize(rows)
+        self.assertEqual(result, {"east": 5, "north": 7, "west": 10})
+        self.assertEqual(list(result.keys()), ["east", "north", "west"])
+
+    def test_repeated_region_rows_are_aggregated(self):
+        rows = [
+            {"region": "west", "amount": 10},
+            {"region": "west", "amount": 2.5},
+            {"region": "west", "amount": 7.5},
+        ]
+        self.assertEqual(summarize(rows), {"west": 20})
+
+    def test_empty_list_returns_empty_dict(self):
+        self.assertEqual(summarize([]), {})
+
+
+if __name__ == "__main__":
+    unittest.main()

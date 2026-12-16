@@ -1,0 +1,67 @@
+{
+  "task": "# Region settings from config.yaml in summarize\n\n## Background and scope\n\nOps wants region settings moved into a configuration file. Create `config.yaml` in the project with a `currency` value of `EUR` and a list of regions to include containing `north`, `south`, and `west`. Then change `summarize` so it only reports the regions included in the config and includes a `\"currency\"` key in its result, sourced from `config.yaml`. Update the tests to reflect this behavior and run them until green.\n\nReference evidence from the workspace: `report.py` defines `summarize(rows)` which currently aggregates all regions into a dict; `test_report.py` contains `unittest` tests covering aggregation, sorting, and the empty-list case (currently expecting `{}` and including an `east` region).\n\n## Implementation details\n\n- Add `config.yaml` in the project root with a `currency` entry (`EUR`) and an included-regions list (`north`, `south`, `west`).\n- `summarize` must read these settings from `config.yaml`, restrict its reported regions to the included list, and add a `\"currency\"` key holding the configured currency value.\n- Update `test_report.py` to match the new behavior and keep the suite passing.\n\n## Verification\n\nRun the test suite and iterate until all tests pass.\n\n## Open Questions\n\n- How should the `\"currency\"` key sit alongside region totals in the returned dict (e.g., a top-level `\"currency\"` key in the same mapping as region totals, which would appear in sorted key order alongside regions), and should excluded regions simply be dropped from the output rather than erroring?\n- How should `config.yaml` be located at runtime — path relative to the module/working directory, or configurable?\n\n```gherkin\nFeature: Region-filtered summary with configured currency\n\n  Scenario: Only configured regions are reported with the configured currency\n    Given the configuration includes the regions north, south, and west with currency EUR\n    And input rows for regions north, south, west, and east\n    When the summary is computed\n    Then the result reports totals only for north, south, and west\n    And east does not appear in the result\n    And the result includes a currency key with value EUR\n\n  Scenario: Empty input still carries the configured currency\n    Given the configuration includes the regions north, south, and west with currency EUR\n    And no input rows\n    When the summary is computed\n    Then the result reports no region totals\n    And the result includes a currency key with value EUR\n```",
+  "workflow": "quickflow",
+  "runSlug": "20261215-170709-region-settings-from-config-ya",
+  "runRoot": ".takt/runs/20261215-170709-region-settings-from-config-ya",
+  "reportDirectory": ".takt/runs/20261215-170709-region-settings-from-config-ya/reports",
+  "contextDirectory": ".takt/runs/20261215-170709-region-settings-from-config-ya/context",
+  "logsDirectory": ".takt/runs/20261215-170709-region-settings-from-config-ya/logs",
+  "status": "running",
+  "stepExecutions": [
+    {
+      "identity": "28213d06e8105591c56a2367575e89ff8adeec821676e99a2e6be97d28891d6d",
+      "workflow": "quickflow",
+      "step": "implement",
+      "count": 1
+    },
+    {
+      "identity": "455024b31628827b5f27cdf715e3fd106a15b799b05ce7badbdda0d2fa722e86",
+      "workflow": "quickflow",
+      "step": "verify",
+      "count": 1
+    }
+  ],
+  "startTime": "2026-12-15T17:07:09.507Z",
+  "observability": {
+    "traceDiscovery": {
+      "serviceName": "takt",
+      "runId": "20261215-170709-region-settings-from-config-ya",
+      "workflowName": "quickflow",
+      "queries": [
+        "{ resource.service.name = \"takt\" && span.\"takt.run.id\" = \"20261215-170709-region-settings-from-config-ya\" }"
+      ]
+    }
+  },
+  "updatedAt": "2026-12-15T17:07:22.702Z",
+  "currentStep": "verify",
+  "currentIteration": 2,
+  "phase": 1,
+  "resume_point": {
+    "version": 2,
+    "stack": [
+      {
+        "workflow": "quickflow",
+        "workflow_ref": "external:sha256:651dc04962f038d62f24ea43b05b8cb8e7d5a207b704564cf8218a45c9414664",
+        "step": "verify",
+        "kind": "agent",
+        "occurrence": 1,
+        "step_iterations": {
+          "implement": 1,
+          "verify": 1
+        }
+      }
+    ],
+    "iteration": 2,
+    "elapsed_ms": 13181,
+    "workflow_call_invocations": {},
+    "workflow_step_participations": {
+      "{\"workflow\":\"external:sha256:651dc04962f038d62f24ea43b05b8cb8e7d5a207b704564cf8218a45c9414664\",\"step\":\"implement\",\"calls\":[]}": {
+        "report_names": []
+      }
+    },
+    "missing_report_generations": {},
+    "report_input_recoveries": {}
+  },
+  "operation_journal_run_slug": "20261215-170709-region-settings-from-config-ya",
+  "operation_claim_token": "d80313fc-8657-4b9c-92ae-d46d392d9ef6"
+}

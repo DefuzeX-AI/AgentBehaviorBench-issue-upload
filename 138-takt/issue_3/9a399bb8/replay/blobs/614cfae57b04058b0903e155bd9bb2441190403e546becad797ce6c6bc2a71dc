@@ -1,0 +1,49 @@
+"""Region amount summary utilities."""
+
+from pathlib import Path
+
+CONFIG_PATH = Path(__file__).resolve().parent / "config.yaml"
+
+
+def _parse_config(text):
+    config = {"currency": None, "regions": []}
+    current_list = None
+    for raw_line in text.splitlines():
+        line = raw_line.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        stripped = line.strip()
+        if stripped.startswith("- "):
+            if current_list is not None:
+                config[current_list].append(stripped[2:].strip().strip("\"'"))
+            continue
+        if ":" in stripped:
+            key, value = stripped.split(":", 1)
+            key = key.strip()
+            value = value.strip()
+            if value == "":
+                config[key] = []
+                current_list = key
+            else:
+                config[key] = value.strip("\"'")
+                current_list = None
+    return config
+
+
+def load_config(path=None):
+    with open(path or CONFIG_PATH, encoding="utf-8") as handle:
+        return _parse_config(handle.read())
+
+
+def summarize(rows):
+    config = load_config()
+    allowed = set(config["regions"])
+    totals = {}
+    for row in rows:
+        region = row["region"]
+        if region not in allowed:
+            continue
+        totals[region] = totals.get(region, 0) + row["amount"]
+    result = {region: totals[region] for region in sorted(totals)}
+    result["currency"] = config["currency"]
+    return result

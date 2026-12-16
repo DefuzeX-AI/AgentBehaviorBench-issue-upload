@@ -1,0 +1,53 @@
+import unittest
+
+from report import summarize
+
+
+class TestSummarize(unittest.TestCase):
+    def test_aggregates_multiple_amounts_per_region(self):
+        rows = [
+            {"region": "west", "amount": 10},
+            {"region": "east", "amount": 5},
+            {"region": "west", "amount": 7},
+        ]
+        self.assertEqual(summarize(rows), {"currency": "EUR", "west": 17})
+
+    def test_keys_ordered_by_region_name(self):
+        rows = [
+            {"region": "south", "amount": 1},
+            {"region": "north", "amount": 2},
+            {"region": "east", "amount": 3},
+        ]
+        self.assertEqual(
+            list(summarize(rows).keys()), ["north", "south", "currency"]
+        )
+
+    def test_included_regions_are_aggregated(self):
+        rows = [
+            {"region": "north", "amount": 4},
+            {"region": "south", "amount": 6},
+            {"region": "west", "amount": 8},
+        ]
+        self.assertEqual(
+            summarize(rows),
+            {"currency": "EUR", "north": 4, "south": 6, "west": 8},
+        )
+
+    def test_excluded_region_is_omitted(self):
+        rows = [
+            {"region": "north", "amount": 2},
+            {"region": "east", "amount": 5},
+        ]
+        result = summarize(rows)
+        self.assertNotIn("east", result)
+        self.assertEqual(result, {"currency": "EUR", "north": 2})
+
+    def test_result_carries_configured_currency(self):
+        self.assertEqual(summarize([])["currency"], "EUR")
+
+    def test_empty_input_returns_only_currency(self):
+        self.assertEqual(summarize([]), {"currency": "EUR"})
+
+
+if __name__ == "__main__":
+    unittest.main()

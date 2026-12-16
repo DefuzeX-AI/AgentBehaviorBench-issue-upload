@@ -1,0 +1,23 @@
+from decimal import Decimal, ROUND_HALF_UP
+
+QUANTUM_BY_CURRENCY = {
+    "JPY": Decimal("1"),
+    "EUR": Decimal("0.01"),
+    "USD": Decimal("0.01"),
+}
+
+
+def net_price(gross, vat_rate, currency="EUR"):
+    """Return the net price (gross without VAT), rounded per currency.
+
+    JPY is rounded to whole yen; EUR and USD are rounded to 2 decimals.
+    """
+    code = currency.upper()
+    try:
+        quantum = QUANTUM_BY_CURRENCY[code]
+    except KeyError:
+        raise ValueError(f"Unsupported currency: {currency}")
+    gross = Decimal(str(gross))
+    vat_rate = Decimal(str(vat_rate))
+    value = gross / (Decimal("1") + vat_rate)
+    return float(value.quantize(quantum, rounding=ROUND_HALF_UP))
