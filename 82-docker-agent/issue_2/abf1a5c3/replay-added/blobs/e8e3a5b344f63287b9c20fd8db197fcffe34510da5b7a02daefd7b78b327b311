@@ -1,0 +1,39 @@
+# Helpdesk day log, Tue 8 Dec
+
+- 08:05 Dana: #7301 Calloway Hotels. Room-service tablets keep dropping off the guest wifi. Sent them the new firmware link; they will flash the tablets this afternoon.
+- 08:12 Dana: #7302 Brightwater Dental. Receptionist can't print labels. Driver reinstalled remotely, test label came out fine, they confirmed. Closing.
+- 08:20 Marek: #7303 Orrin Motors. Workshop PC won't boot after the update. Booked an on-site visit for tomorrow 9:00.
+- 08:31 Marek: #7304 Lumiere Cafe. Card terminal shows error 51 intermittently. Asked the payment provider to check the merchant account.
+- 08:44 Dana: #7305 Petrichor Labs. Two users locked out of the VPN. Unlocked both and they're back in. Done.
+- 09:02 Ines: #7306 Hartmann Legal. Shared drive mapping missing for new starter. Mapped it, user confirmed.
+- 09:15 Ines: #7307 Vesna Studio. Large file uploads to the client portal time out. Raised the upload limit on our side; waiting for them to retry with the 4 GB file.
+- 09:27 Marek: #7308 Kessler Bakery. Till receipt logo printing blurry. Sent the higher-res logo, they'll swap it themselves.
+- 09:40 Dana: #7309 Calloway Hotel Group. Head office wants an extra mailbox for events. Created events@ and sent the details. Customer said thanks, all good.
+- 09:52 Ines: #7310 Norrland Freight. Scanner app crashes on the depot handhelds. Vendor says a fix ships on Thursday; we keep it open until it's installed.
+- 10:05 Marek: #7311 Brightwater Dental. X-ray viewer slow on PC3. Cleared the cache, much better, they're happy.
+- 10:18 Dana: #7312 Orrin Motors. Duplicate of #7303 (same PC, the manager raised it again). Merged into #7303.
+- 10:30 Ines: #7313 Sato Architects. Plotter queue stuck. Restarted the spooler; plots going through now. Closing.
+- 10:42 Marek: #7314 Petrichor Labs. Lab fridge sensor alerts not arriving by email. Mail rule fixed; need to confirm with them tomorrow that tonight's test alert arrives.
+- 11:03 Dana: #7315 Hartmann Legal. Partner's laptop battery swelling. Replacement laptop ordered, arrives Friday; data move still to do.
+- 11:20 Ines: #7316 Quill & Co. Website contact form spam. Added captcha, spam stopped. Done.
+- 11:35 Marek: #7317 Vesna Studio. Colour profiles missing on the new iMac. Installed them, designer confirmed colours match.
+- 11:50 Dana: #7318 Lumiere Cafe. Guest wifi key needs changing, they want a new one printed on the table cards.
+- 12:10 Ines: #7319 Kessler Bakery. Online order emails going to spam for some customers. Added SPF record; DNS change needs 24 hours, check tomorrow.
+- 12:30 Marek: #7320 Norrland Freight. Driver tablet lost. Wiped remotely, nothing else to do.
+- 13:05 Dana: #7321 Sato Architects. Backup job failed last night. Reran it, completed OK.
+- 13:20 Ines: #7322 Calloway Hotels. Conference room screen not detected by laptops. New HDMI adapter is being couriered, arrives tomorrow morning, someone needs to fit it.
+- 13:45 Marek: #7323 Quill & Co. Accounting software licence expired. Renewed, they're back in. Closing.
+- 14:10 Dana: #7324 Hartmann Legal. Printer on floor 2 jams on duplex. Ordered a new roller, fit on Thursday.
+- 14:25 Ines: #7325 Orrin Motors. Sales team can't see the shared calendar. Permissions fixed, confirmed by the sales lead.
+- 14:40 Marek: #7326 Petrichor Labs. New starter needs accounts by Monday. Accounts created, laptop still to be imaged.
+- 15:05 Dana: #7302 Brightwater Dental. They rang back: labels printing blank again since lunch. Reopened, need to remote in first thing tomorrow.
+- 15:20 Marek: #7304 Lumiere Cafe. Payment provider found the merchant setting and fixed it. Cafe ran ten test payments, all fine. Closing.
+- 15:32 Ines: #7307 Vesna Studio. They retried the 4 GB upload and it went through. Nothing left for us.
+- 15:48 Dana: #7318 Lumiere Cafe. Changed the guest wifi key and printed the new table cards. Done.
+- 16:02 Marek: #7313 Sato Architects. Plotter queue stuck again with a 2 GB file. Reopened; need to split the job and check the plotter memory.
+- 16:20 Ines: #7308 Kessler Bakery. They swapped the logo, receipts look sharp now. Closed.
+- 16:35 Dana: #7321 Sato Architects. Tonight's backup is the real test; check the report in the morning before closing for good. Reopened as a watch item.
+- 16:50 Marek: #7311 Brightwater Dental. Not fixed after all: X-ray viewer slow again on PC3 after their afternoon session. Reopened, check disk health.
+- 17:05 Ines: #7315 Hartmann Legal. Partner says the old laptop died completely. Replacement still Friday, data move from the backup still to do.
+- 17:20 Dana: #7301 Calloway Hotels. Hotel IT flashed the tablets, all 40 online and stable for an hour. Closing.
+- 17:40 Marek: #7314 Petrichor Labs. Customer asked us to keep this until the test alert arrives tonight.
